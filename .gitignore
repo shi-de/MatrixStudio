@@ -1,0 +1,38 @@
+# Generated and local-only files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environments and packaging work areas
+.venv/
+venv/
+build/
+dist/
+*.egg-info/
+
+# Local projects, source fonts, images, and generated exports
+*.fontproj
+*.ttf
+*.otf
+*.ttc
+*.woff
+*.woff2
+*.bin
+*.hex
+*.uf2
+*.elf
+*.map
+
+# Local release and validation output
+*.zip
+*.zip.sha256
+SHA256SUMS.txt
+frozen-smoke.json
+
+# Local sponsor/support material
+support-image.*
+docs/screenshots/author-support.png

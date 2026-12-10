@@ -1,0 +1,26 @@
+{
+  "reference": "0.6.0 core.engine.build_project, not v3 output. Reviewed thick A crossbar joining and B bowls filling; negative whole-pixel erosion removes these 14px thin strokes completely. Spaces stay empty in both combinations.",
+  "font_filename": "msyh.ttc",
+  "font_sha256": "d79c55e68b1131eea0cc1c47be4f572d964f28c682e143db2ad09c1e4cb07a3f",
+  "font_index": 0,
+  "freetype_version": [2, 13, 2],
+  "pillow_version": "12.0.0",
+  "freetype_py_version": "2.5.1",
+  "base_parameters": {"pixel_size": 14, "width": 16, "height": 16, "baseline": 14},
+  "advance": 16,
+  "cases": [
+    {
+      "parameters": {"threshold": 100, "tolerance": 12, "smoothing": 0.35, "weight": 25, "stroke": 1, "despeckle": 2},
+      "rows": {
+        "A": ["0000000000000000", "0000000000000000", "0001111000000000", "0011111000000000", "0011111100000000", "0011111100000000", "0111111110000000", "0111111110000000", "0111111110000000", "1111111111000000", "1111111111000000", "1111111111000000", "1111001111100000", "1110001111100000", "1110000111100000", "0000000000000000"],
+        "B": ["0000000000000000", "0000000000000000", "1111111100000000", "1111111100000000", "1111111110000000", "1111111110000000", "1111111110000000", "1111111110000000", "1111111110000000", "1111111110000000", "1111111110000000", "1111111110000000", "1111111110000000", "1111111110000000", "1111111100000000", "0000000000000000"]
+      },
+      "blank_glyphs": [" "]
+    },
+    {
+      "parameters": {"threshold": 180, "tolerance": 35, "smoothing": 0.15, "weight": -30, "stroke": -1, "despeckle": 1},
+      "rows": {},
+      "blank_glyphs": ["A", "B", " "]
+    }
+  ]
+}
