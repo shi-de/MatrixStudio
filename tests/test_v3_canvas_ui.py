@@ -619,8 +619,8 @@ def test_canvas_menu_filters_selection_count_and_locks(window, count, locked):
     assert ("对齐到屏幕" in actions) == editable
     assert ("水平分布" in actions) == (editable and count >= 3)
     assert ("垂直分布" in actions) == (editable and count >= 3)
-    assert ("图片处理" in actions) == (editable and count == 1)
-    assert ("像素编辑" in actions) == (editable and count == 1)
+    assert ("编辑图片" in actions) == (editable and count == 1)
+    assert "图片处理" not in actions and "像素编辑" not in actions
     assert ("解锁" in actions) == (locked != "none")
     assert ("锁定" in actions) == (locked == "none" or locked == "first" and count > 1)
     assert "显示" not in actions and "拆分为单字元素" not in actions
@@ -674,7 +674,7 @@ def test_canvas_menu_type_edit_entries_use_existing_handlers(window, monkeypatch
     w = window
     calls = []
     handlers = {"编辑文字": "edit_selected_text", "高级编辑": "edit_advanced",
-                "图片处理": "edit_image_processing", "像素编辑": "edit_image_pixels"}
+                "编辑图片": "edit_image_processing"}
     for title, method in handlers.items():
         monkeypatch.setattr(w, method, lambda checked=False, name=method: calls.append(name))
     iid = w.test_ids[0]
@@ -688,7 +688,7 @@ def test_canvas_menu_type_edit_entries_use_existing_handlers(window, monkeypatch
     select(w, iid)
     before, revision = w.session.document, w.session.revision
     menu, actions = canvas_menu_actions(w)
-    expected = ("编辑文字", "高级编辑") if kind == "text" else ("图片处理", "像素编辑")
+    expected = ("编辑文字", "高级编辑") if kind == "text" else ("编辑图片",)
     for title in expected:
         actions[title].trigger()
     assert calls == [handlers[title] for title in expected]

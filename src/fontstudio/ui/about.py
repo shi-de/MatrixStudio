@@ -363,8 +363,11 @@ class AboutDialog(QDialog):
         self.github_button.clicked.connect(self._open_repository)
         self.issues_button = QPushButton("问题反馈")
         self.issues_button.clicked.connect(self._open_issues)
+        self.support_button = QPushButton("支持开发")
+        self.support_button.clicked.connect(self._v3_support)
         header.addWidget(self.github_button)
         header.addWidget(self.issues_button)
+        header.addWidget(self.support_button)
         outer.addLayout(header)
         versions = QHBoxLayout()
         self.current_label = _label(f"当前版本  {__version__}")
@@ -393,7 +396,7 @@ class AboutDialog(QDialog):
         self.v3_auto.setChecked(_v3_auto_enabled())
         self.v3_auto.toggled.connect(lambda checked: QSettings("MatrixStudio", "MatrixStudio").setValue(V3_AUTOMATIC_KEY, checked))
         outer.addWidget(self.v3_auto)
-        self.v3_install_hint = _label("下载完整包并校验 SHA256，保存项目后退出安装；旧目录保留供回滚。" if self._v3_install else "源码运行：请从官方发布页下载 Windows 完整包。")
+        self.v3_install_hint = _label("旧 v3.0.2 数值版本高于 1.0.0，不会自动发现此次更新；请从官方发布页手动下载完整包，完整解压并替换整个程序目录，勿仅替换 EXE。" if self._v3_install else "旧 v3.0.2 不会自动发现 1.0.0；请从官方发布页手动下载 Windows 完整包。")
         self.v3_install_hint.setObjectName("hint")
         outer.addWidget(self.v3_install_hint)
         actions = QHBoxLayout()
@@ -434,6 +437,10 @@ class AboutDialog(QDialog):
         if self._v3_check_on_open:
             # Opening About reuses the normal interval; its button is a manual retry.
             self._release_controller.check()
+
+    def _v3_support(self):
+        from fontstudio.ui.support import show_support_choice
+        show_support_choice(self)
 
     def _v3_open_release(self):
         url = self._v3_result.release_url if self._v3_result else v3_release.LATEST_URL

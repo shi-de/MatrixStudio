@@ -3,7 +3,10 @@ from PIL import Image
 import pytest
 from test_about import app,settings
 from fontstudio.ui import about
-from fontstudio.ui.support import checked_image,SPONSOR_IMAGE_KEY,AUTHOR_URL
+from fontstudio.ui.support import checked_image, SPONSOR_IMAGE_KEY, AUTHOR_URL
+from fontstudio.ui import support
+from PySide6.QtCore import QTimer
+from PySide6.QtWidgets import QPushButton
 
 
 def test_author_homepage_is_separate_from_update_source(settings,app,monkeypatch):
@@ -54,3 +57,29 @@ def test_invalid_import_preserves_existing_setting(settings,app,tmp_path,monkeyp
         assert settings.value(SPONSOR_IMAGE_KEY)=='existing-image'
         assert '图片无效' in d.status_label.text()
     finally:d.close()
+
+
+def test_release_support_choice_routes_to_matching_local_image(app, monkeypatch):
+    selected = []
+    monkeypatch.setattr(support, "_show_support_image", lambda path, parent: selected.append(path))
+
+    def choose_wechat():
+        dialog = next(widget for widget in app.topLevelWidgets()
+                      if widget.windowTitle() == "支持开发 · 诗的结尾")
+        next(button for button in dialog.findChildren(QPushButton)
+             if button.text() == "微信赞赏").click()
+
+    QTimer.singleShot(0, choose_wechat)
+    support.show_support_choice()
+    assert selected == [support.support_images()["微信赞赏"]]
+
+
+def test_distributed_qr_art_is_identical_to_user_supplied_files():
+    import hashlib
+    root = support.Path(__file__).resolve().parents[1] / "docs" / "design-assets" / "support"
+    for label, filename in (("微信赞赏", "wechat-appreciation.png"),
+                            ("支付宝", "alipay-qr.png")):
+        distributed = support.support_images()[label]
+        original = root / filename
+        assert distributed.is_file() and original.is_file()
+        assert hashlib.sha256(distributed.read_bytes()).digest() == hashlib.sha256(original.read_bytes()).digest()

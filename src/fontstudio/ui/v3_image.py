@@ -1,7 +1,7 @@
 """Native binary image-pixel editor and shared processing dialog."""
 from __future__ import annotations
 from dataclasses import replace
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QSignalBlocker
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
                                QLineEdit, QMessageBox, QPushButton, QVBoxLayout, QWidget, QSlider, QDoubleSpinBox, QSpinBox)
@@ -17,7 +17,7 @@ def _slider_row(control, low, high, *, factor=1, floating=False):
     layout = QHBoxLayout(row)
     layout.setContentsMargins(0, 0, 0, 0)
     layout.setSpacing(8)
-    control.setFixedWidth(88)
+    control.setMinimumWidth(max(88, control.sizeHint().width()))
     slider = QSlider(Qt.Orientation.Horizontal)
     slider.setRange(round(low * factor), round(high * factor))
     slider.setValue(round(float(control.text()) * factor) if isinstance(control, QLineEdit)
@@ -103,9 +103,6 @@ class _ImagePixelsMixin:
         box.addStretch()
         self.editor_body = EditorBody(parameters, tools)
         row, self.zoom, self.grid, self.baseline = view_controls(self.canvas, self.original)
-        from .v3_pixel_tools import paint_selector
-        self.paint_selector = paint_selector(self.canvas, self.mode)
-        self.editor_body.preview_layout.addWidget(self.paint_selector)
         self.editor_body.preview_layout.addLayout(row)
         views = QHBoxLayout()
         for title, view in (("原始点阵", self.original), ("处理后 / 像素草稿", self.canvas)):
@@ -239,13 +236,17 @@ class ImageProcessingDialog(_ImagePixelsMixin, QDialog):
         form.addRow("基础点阵高", self.base_height)
         form.addRow("裁剪 x0,y0,x1,y1（空=全图）", self.crop)
         self.flags = {}
-        for field, title in (("mirror_x", "水平镜像"), ("mirror_y", "垂直镜像"),
+        for field, title in (("mirror_x", "来源水平镜像（生成前）"), ("mirror_y", "来源垂直镜像（生成前）"),
                              ("dither", "Floyd–Steinberg 抖动"), ("smooth", "平滑缩放/旋转"),
-                             ("invert", "反色（透明像素仍透明）")):
+                             ("invert", "来源反色（透明像素仍透明）")):
             checkbox = QCheckBox(title)
             checkbox.setChecked(getattr(params, field))
             self.flags[field] = checkbox
             form.addRow(checkbox)
+        self.restore_parameters = QPushButton("恢复打开时参数")
+        self.restore_parameters.setToolTip("恢复本窗口打开时的全部图片参数，不是继承；同尺寸手工点保留，应用后才写入工程。")
+        self.restore_parameters.clicked.connect(self._restore_parameters)
+        form.addRow(self.restore_parameters)
         from fontstudio.v3.image import ImagePixelDraft
         layout.addWidget(self._setup_pixels(ImagePixelDraft(session, element_id), parameters), 1)
         self.preview_widget = self.canvas
@@ -272,6 +273,25 @@ class ImageProcessingDialog(_ImagePixelsMixin, QDialog):
         buttons.addWidget(self.apply_button)
         layout.addLayout(buttons)
 
+    def _restore_parameters(self):
+        try:
+            self._finish_stroke()
+            params = self.edit.original.image_parameters
+            controls = [*(control.spin for control in self.parameter_controls.values()),
+                        self.rotation, self.base_width, self.base_height, self.crop, *self.flags.values()]
+            blockers = [QSignalBlocker(control) for control in controls]
+            for name, control in self.parameter_controls.items():
+                control.load(getattr(params, name), False, False)
+            for name in ("rotation", "base_width", "base_height"):
+                getattr(self, name).setText(str(getattr(params, name)))
+            self.crop.setText(",".join(map(str, params.crop)) if params.crop else "")
+            for name, control in self.flags.items():
+                control.setChecked(getattr(params, name))
+            del blockers
+            self._preview_candidate()
+        except (ValueError, OSError) as exc:
+            self.note.setText(f"恢复失败，手工草稿保留：{exc}")
+
     def _preview_candidate(self, *_):
         try:
             values = {name: control.value() for name, control in self.extra.items()}
@@ -293,6 +313,9 @@ class ImageProcessingDialog(_ImagePixelsMixin, QDialog):
             legacy = changed_params and original is not None and original.base_pixels is None
             if resized or legacy:
                 if self.pixel_draft.changed:
+                    self.canvas.allowed = False
+                    for button in self.transforms.values():
+                        button.setEnabled(False)
                     self.note.setText("尺寸或旧覆盖基准改变；先应用或取消当前像素草稿，再调整参数。")
                     self._valid = False
                     return
@@ -309,6 +332,9 @@ class ImageProcessingDialog(_ImagePixelsMixin, QDialog):
             self._sync_history()
             self._valid = True
         except (ValueError, OSError) as exc:
+            self.canvas.allowed = False
+            for button in self.transforms.values():
+                button.setEnabled(False)
             self.note.setText(f"参数无效：{exc}；文档保持不变")
             self._valid = False
     def _accept_candidate(self):
@@ -463,6 +489,10 @@ class ImageDraftProcessingDialog(QDialog):
             check.setChecked(getattr(params, field))
             self.flags[field] = check
             form.addRow(check)
+        self.restore_parameters = QPushButton("恢复打开时参数")
+        self.restore_parameters.setToolTip("恢复进入本窗口时的导入草稿参数；不更改原始图片，不是参数继承。")
+        self.restore_parameters.clicked.connect(self._restore_parameters)
+        form.addRow(self.restore_parameters)
         self.editor_body = EditorBody(parameters)
         layout.addWidget(self.editor_body, 1)
         self.preview = _RasterPreview()
@@ -484,6 +514,20 @@ class ImageDraftProcessingDialog(QDialog):
                 control.valueChanged if hasattr(control, "valueChanged") else control.toggled)
             signal.connect(self._update_candidate)
         self.keep_ratio.toggled.connect(self._ratio_toggled)
+        self._update_candidate()
+
+    def _restore_parameters(self):
+        params = self.element.image_parameters
+        blockers = [QSignalBlocker(control) for control in
+                    (*self.fields.values(), self.crop, *self.flags.values())]
+        for name, control in self.fields.items():
+            control.setValue(getattr(params, name))
+        for name, control in self.parameter_controls.items():
+            control.load(getattr(params, name), False, False)
+        self.crop.setText(",".join(map(str, params.crop)) if params.crop else "")
+        for name, control in self.flags.items():
+            control.setChecked(getattr(params, name))
+        del blockers
         self._update_candidate()
 
     def _ratio_toggled(self, checked):

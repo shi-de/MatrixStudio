@@ -40,6 +40,7 @@ class FontSource:
     path: str = ""
     accepted_sha256: str = ""
     font_index: int = 0
+    display_name: str = ""
 
 
 @dataclass(frozen=True)

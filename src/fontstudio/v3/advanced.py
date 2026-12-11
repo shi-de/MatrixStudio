@@ -234,7 +234,9 @@ class GlyphDraft(_Target):
             raise ValueError("像素草稿尺寸改变；请先应用或取消像素草稿")
         from .model import rebase_override
         old = self._base.glyph_overrides.get(self.character)
-        baseline = rebase_override(glyph.pixels, old) if old and old.base_pixels is not None else glyph.pixels
+        if old is not None and old.base_pixels is None and old.signature.lower() != override_signature(candidate, RENDERER_VERSION, self.character):
+            raise ValueError("旧覆盖缺少基准；请先应用参数并明确处理覆盖冲突")
+        baseline = (rebase_override(glyph.pixels, old) if old.base_pixels is not None else old.pixels) if old else glyph.pixels
         self._values = [tuple(tuple(patch.get((x, y), baseline[y][x])
                               for x in range(self.width)) for y in range(self.height)) for patch in self._patches]
         self._initial = self._values[0]

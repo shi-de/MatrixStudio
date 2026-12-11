@@ -17,6 +17,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QScrollArea, QWidget
 
 from fontstudio import __version__
 from fontstudio.ui import about, v3_release as release
+from fontstudio.ui import support
 from fontstudio.ui.v3_update import archive_name, asset_url
 
 
@@ -123,6 +124,14 @@ def test_current_is_not_newer_and_recompares_cache_after_upgrade():
     assert checker.check().status == "current"
     upgraded = release.ReleaseService(store, opener=Fetch(), clock=clock, current_version="3.0.2")
     assert not upgraded.state.newer
+
+
+def test_v1_rebaseline_is_not_discovered_by_v3_version_comparison():
+    checker = release.ReleaseService(Store(), opener=Fetch(Response(payload("v1.0.0"))),
+                                     clock=Clock(), current_version="3.0.2")
+    state = checker.check()
+    assert state.status == "current" and not state.newer
+    assert state.version == "v1.0.0"
 
 
 def test_etag_304_refreshes_success_time_preserves_notes():
@@ -329,6 +338,11 @@ def test_ui_cache_offline_markdown_and_small_window(app, monkeypatch):
     assert not dialog.findChildren(QScrollArea)
     assert dialog.findChild(QLabel, "aboutTitle")
     assert not dialog.findChild(QLabel, "aboutLogo").pixmap().isNull()
+    assert dialog.support_button.text() == "支持开发"
+    opened = []
+    monkeypatch.setattr(support, "show_support_choice", lambda parent: opened.append(parent))
+    dialog.support_button.click()
+    assert opened == [dialog]
     assert dialog.width() <= 850 and dialog.height() <= 560
     assert "v3.0.2" in dialog.latest_label.text()
     assert "新功能" in dialog.v3_notes.toPlainText() and "**" not in dialog.v3_notes.toPlainText()
@@ -350,15 +364,15 @@ def test_ui_cache_offline_markdown_and_small_window(app, monkeypatch):
 
 def test_notes_marker_must_match_current_version(tmp_path):
     marker = tmp_path / "update-release-notes.txt"
-    for text in ("# MatrixStudio v1.0.0\nwrong notes", "unversioned old notes",
-                 json.dumps({"version": "v1.0.0", "notes": "wrong notes"})):
+    for text in ("# MatrixStudio v3.0.2\nwrong notes", "unversioned old notes",
+                 json.dumps({"version": "v3.0.2", "notes": "wrong notes"})):
         marker.write_text(text, encoding="utf-8")
         assert release.update_release_notes(tmp_path) is None
     marker.write_text(json.dumps({"version": __version__, "notes": "# 正确说明"}), encoding="utf-8")
     assert release.update_release_notes(tmp_path) == "# 正确说明"
     marker.write_text(f"# MatrixStudio v{__version__}\nmatching legacy notes", encoding="utf-8")
     assert "matching legacy" in release.update_release_notes(tmp_path)
-    (tmp_path / "RELEASE_NOTES.md").write_text("# MatrixStudio v1.0.0\nwrong notes", encoding="utf-8")
+    (tmp_path / "RELEASE_NOTES.md").write_text("# MatrixStudio v3.0.2\nwrong notes", encoding="utf-8")
     assert "wrong notes" not in release.current_release_notes(tmp_path)
 
 

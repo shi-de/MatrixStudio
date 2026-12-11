@@ -325,3 +325,15 @@ def test_huge_smoothing_rejected_in_model_and_project_json(tmp_path, category):
     path.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(ValueError):
         storage.load_project(path)
+
+def test_named_font_source_roundtrip_and_legacy_schema_compatibility():
+    named = FontSource("missing-font.ttf", "a" * 64, 2, "我的像素字体")
+    saved = storage._font_to_data(named)
+    assert saved["display_name"] == "我的像素字体"
+    assert storage._font_from_data(saved) == named
+
+    legacy = {"path": "old-font.ttf", "accepted_sha256": "b" * 64, "font_index": 0}
+    loaded = storage._font_from_data(legacy)
+    assert loaded == FontSource("old-font.ttf", "b" * 64, 0)
+    saved_legacy = storage._font_to_data(loaded)
+    assert saved_legacy["display_name"] == "" and {key: saved_legacy[key] for key in legacy} == legacy

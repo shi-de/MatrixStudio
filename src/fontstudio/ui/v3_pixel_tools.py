@@ -4,7 +4,7 @@ from copy import deepcopy
 from PySide6.QtCore import Qt, Signal, QSize, QPointF
 from PySide6.QtGui import QColor, QIcon, QIconEngine, QKeySequence, QPainter, QPen, QPixmap, QPolygonF, QPalette
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QGridLayout,
-                               QHBoxLayout, QLabel, QToolButton, QVBoxLayout, QWidget)
+                               QHBoxLayout, QLabel, QToolButton, QVBoxLayout, QWidget, QGroupBox)
 from .canvas import PixelCanvas
 
 
@@ -341,23 +341,6 @@ def make_mode():
     return mode
 
 
-def paint_selector(canvas, mode):
-    """Always visible draw/erase icons, also while the parameter pane is active."""
-    bar = QWidget()
-    row = QHBoxLayout(bar)
-    row.setContentsMargins(0, 0, 0, 0)
-    group = QButtonGroup(bar)
-    for title, name, index in (("画笔", "brush", 0), ("橡皮", "eraser", 1)):
-        button = icon_button(title, name, lambda checked=False, i=index: mode.setCurrentIndex(i), checkable=True)
-        button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        button.setMinimumSize(64, 30)
-        group.addButton(button, index)
-        row.addWidget(button)
-    row.addStretch()
-    mode.currentIndexChanged.connect(lambda index: group.button(index).setChecked(True) if group.button(index) else None)
-    group.button(0).setChecked(True)
-    return bar
-
 
 def view_controls(canvas, original=None, *, baseline=False):
     row = QHBoxLayout()
@@ -366,13 +349,16 @@ def view_controls(canvas, original=None, *, baseline=False):
     for title, value in (("适应", None), ("1×", 1), ("2×", 2), ("4×", 4),
                          ("8×", 8), ("16×", 16), ("24×", 24), ("32×", 32)):
         zoom.addItem(title, value)
+    zoom.setMinimumContentsLength(4)
+    zoom.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
     grid = QCheckBox("网格")
     grid.setChecked(True)
     base = QCheckBox("基线")
     base.setChecked(baseline)
-    row.addWidget(QLabel("缩放")); row.addWidget(zoom, 1); row.addWidget(grid)
+    row.addWidget(QLabel("缩放")); row.addWidget(zoom); row.addWidget(grid)
     if baseline:
         row.addWidget(base)
+    row.addStretch()
     def changed(*_):
         for view in (canvas, original):
             if view is not None:
@@ -443,11 +429,21 @@ def fit_editor_window(window):
 
 def transform_panel(callback):
     widget = QWidget()
-    grid = QGridLayout(widget)
-    grid.setContentsMargins(0, 0, 0, 0)
+    layout = QVBoxLayout(widget)
+    layout.setContentsMargins(0, 0, 0, 0)
+    layout.setSpacing(8)
     buttons = {}
-    for index, (title, operation) in enumerate(TRANSFORMS):
-        button = icon_button(title, operation, lambda checked=False, op=operation: callback(op))
-        grid.addWidget(button, index // 3, index % 3)
-        buttons[operation] = button
+    groups = (("像素变换", TRANSFORMS[:4]), ("位置与清除", TRANSFORMS[4:]))
+    for title, entries in groups:
+        section = QGroupBox(title)
+        grid = QGridLayout(section)
+        grid.setContentsMargins(6, 8, 6, 6)
+        grid.setHorizontalSpacing(6)
+        grid.setVerticalSpacing(6)
+        for index, (label, operation) in enumerate(entries):
+            button = icon_button(label, operation, lambda checked=False, op=operation: callback(op))
+            button.setMinimumSize(76, 58)
+            grid.addWidget(button, index // 3, index % 3)
+            buttons[operation] = button
+        layout.addWidget(section)
     return widget, buttons

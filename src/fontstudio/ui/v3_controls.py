@@ -41,3 +41,42 @@ def pixel_slider_bounds(field, width, height, pixel_size, value, hard_bounds):
         'despeckle': (0, min(16, max(1, min(width, height) // 2))),
     }.get(field, hard_bounds)
     return max(hard_bounds[0], min(bounds[0], value)), min(hard_bounds[1], max(bounds[1], value))
+
+
+def control_layout_report(root):
+    """Measure actual style subcontrols in logical pixels (also in frozen smoke).
+
+    No scaling override: callers record the real platform/DPR separately.
+    """
+    from PySide6.QtWidgets import (QSpinBox, QDoubleSpinBox, QStyle, QWidget,
+                                   QStyleOptionSpinBox, QStyleOptionComboBox)
+    reports = []
+    for control in root.findChildren(QWidget):
+        if not isinstance(control, (QSpinBox, QDoubleSpinBox, QComboBox)):
+            continue
+        if not control.isVisible():
+            continue
+        style = control.style()
+        if isinstance(control, QComboBox):
+            option = QStyleOptionComboBox()
+            control.initStyleOption(option)
+            cc = QStyle.ComplexControl.CC_ComboBox
+            names = (QStyle.SubControl.SC_ComboBoxArrow, QStyle.SubControl.SC_ComboBoxEditField)
+        else:
+            option = QStyleOptionSpinBox()
+            control.initStyleOption(option)
+            cc = QStyle.ComplexControl.CC_SpinBox
+            names = (QStyle.SubControl.SC_SpinBoxUp, QStyle.SubControl.SC_SpinBoxDown,
+                     QStyle.SubControl.SC_SpinBoxEditField)
+        rects = [style.subControlRect(cc, option, name, control) for name in names]
+        buttons, edit = rects[:-1], rects[-1]
+        valid = (control.height() >= 34 and edit.width() >= 24 and
+                 all(control.rect().contains(rect) and rect.width() >= 24 and rect.height() >= 16
+                     and not edit.intersects(rect) for rect in buttons))
+        valid = valid and all(0 <= rect.left() - edit.right() - 1 <= 10 for rect in buttons)
+        if len(buttons) == 2:
+            valid = valid and abs(buttons[1].top() - buttons[0].bottom() - 1) <= 1
+        reports.append(dict(kind=type(control).__name__, name=control.accessibleName(),
+                            size=[control.width(), control.height()],
+                            rects=[[r.x(), r.y(), r.width(), r.height()] for r in rects], passed=bool(valid)))
+    return reports

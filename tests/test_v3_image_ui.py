@@ -371,3 +371,93 @@ def test_image_threshold_and_pixels_both_orders_roundtrip_single_undo(app, tmp_p
     path = tmp_path / "pixels.fontproj"; save_project(session.document, path)
     assert load_project(path) == session.document
     session.undo(); assert session.document == before
+
+
+def test_restore_opening_image_parameters_retains_manual_pixels_and_cancel(app):
+    from fontstudio.v3 import Element, ImageSource
+    from fontstudio.ui.v3_image import ImageProcessingDialog
+    element = Element.image_element("restore", ImageSource.from_bytes(png()),
+                                    ImageParameters(base_width=3, base_height=2, threshold=170))
+    session = DocumentSession(); session.create(element)
+    before = session.document
+    dialog = ImageProcessingDialog(session, element.id)
+    assert dialog.restore_parameters.text() == "恢复打开时参数"
+    assert not hasattr(dialog, "paint_selector")
+    assert all(not c.inherit.isVisible() for c in dialog.parameter_controls.values())
+    dialog.threshold.setValue(0)
+    dialog.canvas.set_pixels([[1, 0, 0], [0, 0, 0]])
+    dialog._pixels_changed(dialog.canvas.pixels)
+    dialog.crop.setText("invalid")
+    assert not dialog._valid and not dialog.canvas.allowed
+    dialog.restore_parameters.click()
+    assert dialog._valid and dialog.canvas.allowed
+    assert dialog.edit.candidate.image_parameters == element.image_parameters
+    assert dialog.threshold_slider.value() == 170
+    assert dialog.canvas.pixels == [[1, 1, 1], [1, 1, 1]]
+    assert dialog.pixel_draft.can_undo  # The explicitly set point still has history.
+    assert session.document == before
+    dialog.reject(); assert session.document == before
+
+
+def test_restore_import_parameters_is_atomic_and_uses_opening_not_defaults(app):
+    from fontstudio.v3 import Element, ImageSource
+    from fontstudio.ui.v3_image import ImageDraftProcessingDialog
+    element = Element.image_element("restore draft", ImageSource.from_bytes(png()),
+                                    ImageParameters(base_width=3, base_height=2, threshold=170, smoothing=.55))
+    dialog = ImageDraftProcessingDialog(element)
+    dialog.fields["threshold"].setValue(12)
+    dialog.fields["base_width"].setValue(6)
+    dialog.flags["invert"].setChecked(True)
+    dialog.crop.setText("bad")
+    assert not dialog._valid
+    dialog.restore_parameters.click()
+    assert dialog._valid and dialog.candidate.image_parameters == element.image_parameters
+    assert dialog.sliders["threshold"].value() == 170
+    assert dialog.sliders["smoothing"].value() == 11
+    dialog._apply()
+    assert dialog.result_element() == element
+
+
+def test_restoring_open_size_requires_resolution_of_resized_pixel_draft(app):
+    from fontstudio.v3 import Element, ImageSource
+    from fontstudio.ui.v3_image import ImageProcessingDialog
+    element = Element.image_element("resize", ImageSource.from_bytes(png()),
+                                    ImageParameters(base_width=3, base_height=2))
+    session = DocumentSession(); session.create(element)
+    before = session.document
+    dialog = ImageProcessingDialog(session, element.id)
+    matrix = [[0, 1, 1], [1, 1, 1]]
+    dialog.canvas.set_pixels(matrix); dialog._pixels_changed(matrix)
+    dialog.base_width.setText("4")
+    assert not dialog._valid and not dialog.canvas.allowed
+    assert dialog.canvas.pixels == matrix
+    dialog.restore_parameters.click()
+    assert dialog._valid and dialog.canvas.allowed and dialog.canvas.pixels == matrix
+    dialog.commit_on_accept = True; dialog._accept_candidate()
+    assert session.document.elements[element.id].image_override.pixels == tuple(map(tuple, matrix))
+    session.undo(); assert session.document == before
+
+
+def test_legacy_image_override_survives_open_restore_edit_and_apply(app):
+    from dataclasses import replace
+    from fontstudio.v3 import Element, ImageSource
+    from fontstudio.v3.image import ImagePixelDraft
+    from fontstudio.ui.v3_image import ImageProcessingDialog
+    element = Element.image_element("legacy", ImageSource.from_bytes(png()),
+                                    ImageParameters(base_width=3, base_height=2))
+    session = DocumentSession(); session.create(element)
+    draft = ImagePixelDraft(session, element.id)
+    matrix = [[0, 0, 0], [0, 1, 0]]
+    draft.set_pixels(matrix); draft.apply()
+    def legacy(doc):
+        old = doc.elements[element.id].image_override
+        doc.elements[element.id].image_override = replace(old, base_pixels=None)
+    session.commit(legacy)
+    dialog = ImageProcessingDialog(session, element.id)
+    assert dialog.canvas.pixels == matrix
+    matrix[0][0] = 1
+    dialog.canvas.set_pixels(matrix); dialog._pixels_changed(matrix)
+    dialog.restore_parameters.click()
+    assert dialog.canvas.pixels == matrix
+    dialog.commit_on_accept = True; dialog._accept_candidate()
+    assert session.document.elements[element.id].image_override.pixels == tuple(map(tuple, matrix))

@@ -268,7 +268,9 @@ class ImagePixelDraft:
         if len(raw) != self.height or len(raw[0]) != self.width:
             raise ValueError("pixel draft dimensions changed; cancel or apply pixels before resizing")
         existing = self._base.image_override
-        baseline = rebase_override(raw, existing) if existing and existing.base_pixels else raw
+        if existing and existing.base_pixels is None and existing.signature.lower() != override_signature(candidate, RENDERER_VERSION):
+            raise ValueError("旧覆盖缺少基准；请先应用参数并明确处理覆盖冲突")
+        baseline = (rebase_override(raw, existing) if existing.base_pixels is not None else existing.pixels) if existing else raw
         self._values = [tuple(tuple(patch.get((x, y), baseline[y][x])
                                      for x in range(self.width)) for y in range(self.height)) for patch in self._patches]
         self._base_pixels = raw

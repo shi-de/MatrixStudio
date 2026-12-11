@@ -117,7 +117,7 @@ def test_real_parameter_inheritance_slider_trial_and_apply(window, app):
     assert not a.canvas.allowed and a.pixel_draft is None
     assert window.session.document == original
     QTest.qWait(130)
-    assert "试算" in a.note.text() and not a.canvas.allowed
+    assert "试算" in a.note.text() and a.canvas.allowed and a.pixel_draft is not None
     assert a.original.pixels and a.canvas.pixels
     click(a.apply_button, app)
     updated = window.session.document.elements[eid]
@@ -243,7 +243,7 @@ def test_selection_transform_zoom_grid_baseline_and_position(window, app):
     QTest.mouseRelease(a.canvas, Qt.MouseButton.LeftButton, pos=point(a.canvas, 5, 4))
     assert effective_parameters(a.edit.candidate, "A").offset_x == 3
     assert effective_parameters(a.edit.candidate, "A").offset_y == 2
-    assert a.pixel_draft is None
+    assert a.pixel_draft is not None and a.canvas.allowed
 
 
 def test_conflict_cancel_keep_and_delete_undo(window, app):
@@ -550,7 +550,7 @@ def test_text_parameter_pixel_interleave_and_single_undo(window, app):
     before, revision = window.session.document, window.session.revision
     a.scope.setCurrentIndex(1)
     a.controls["threshold"].spin.setValue(90)
-    a.begin_candidate_pixels()
+    QTest.qWait(130)  # No extra activation click after a successful trial.
     assert a.canvas.allowed and a.pixel_draft is not None
     matrix = deepcopy(a.canvas.pixels)
     matrix[0][0] = 1 - matrix[0][0]
@@ -568,3 +568,110 @@ def test_text_parameter_pixel_interleave_and_single_undo(window, app):
     assert generate_text(window.session.document.elements[eid]).glyphs["A"].pixels[0][0] == bit
     a.cancel(); window.undo_document()
     assert window.session.document == before
+
+
+def test_auto_edit_rebase_rejects_resize_and_keeps_history(window, app):
+    a = window.advanced
+    before = window.session.document
+    assert a.canvas.allowed and a.pixel_draft is not None
+    assert not hasattr(a, "edit_candidate_pixels")
+    assert not hasattr(a, "paint_selector")
+    a.scope.setCurrentIndex(1)
+    a.controls["threshold"].spin.setValue(90)
+    QTest.qWait(130)
+    assert a.canvas.allowed
+    original = pixels(a.canvas)
+    matrix = deepcopy(a.canvas.pixels)
+    matrix[0][0] = 1 - matrix[0][0]
+    a.canvas.set_pixels(matrix); a.pixels_changed(matrix)
+    drafted = pixels(a.canvas)
+    a.controls["width"].spin.setValue(17)
+    assert a.edit.candidate.text_parameters.width == 16
+    assert pixels(a.canvas) == drafted and a.canvas.allowed
+    assert "手工像素保留" in a.note.text()
+    a.controls["threshold"].spin.setValue(240)
+    QTest.qWait(150)  # No late timer may discard a stroke.
+    assert a.canvas.pixels[0][0] == matrix[0][0]
+    a.controls["threshold"].spin.setValue(90)
+    a.pixel_history(False)
+    assert pixels(a.canvas) == original
+    a.pixel_history(True)
+    assert pixels(a.canvas) == drafted
+    a.cancel()
+    assert window.session.document == before
+
+def test_auto_trial_failure_keeps_candidate_and_disables_drawing(window, app, monkeypatch):
+    a = window.advanced
+    before = window.session.document
+    preview = a.edit.preview
+    monkeypatch.setattr(a.edit, "preview", lambda: (_ for _ in ()).throw(ValueError("generation unavailable")))
+    a.scope.setCurrentIndex(1)
+    a.controls["threshold"].spin.setValue(90)
+    QTest.qWait(130)
+    assert not a.canvas.allowed and a.pixel_draft is None
+    assert "失败" in a.note.text()
+    assert a.changed and window.session.document == before
+    monkeypatch.setattr(a.edit, "preview", preview)
+    a.controls["threshold"].spin.setValue(128)
+    QTest.qWait(130)
+    assert a.canvas.allowed and a.pixel_draft is not None
+
+
+def test_legacy_override_not_silently_discarded_by_auto_trial(window, app):
+    a = window.advanced
+    eid = a.edit.original.id
+    a.transform("invert"); assert a.apply()
+    a.cancel()
+    def legacy(doc):
+        old = doc.elements[eid].glyph_overrides["A"]
+        doc.elements[eid].glyph_overrides["A"] = replace(old, base_pixels=None)
+    window.session.commit(legacy)
+    before = window.session.document
+    a.open(eid)
+    expected = before.elements[eid].glyph_overrides["A"].pixels
+    assert pixels(a.canvas) == expected and a.canvas.allowed
+    a.scope.setCurrentIndex(1)
+    a.controls["threshold"].spin.setValue(90)
+    QTest.qWait(130)
+    assert not a.canvas.allowed and a.pixel_draft is None
+    assert "缺少基准" in a.note.text()
+    a.cancel()
+    assert window.session.document == before
+
+
+def test_legacy_same_signature_restore_preserves_entire_manual_layer(window):
+    a = window.advanced
+    eid = a.edit.original.id
+    a.transform("invert"); assert a.apply()
+    a.cancel()
+    def legacy(doc):
+        old = doc.elements[eid].glyph_overrides["A"]
+        doc.elements[eid].glyph_overrides["A"] = replace(old, base_pixels=None)
+    window.session.commit(legacy)
+    a.open(eid)
+    matrix = deepcopy(a.canvas.pixels)
+    matrix[0][0] = 1 - matrix[0][0]
+    a.canvas.set_pixels(matrix); a.pixels_changed(matrix)
+    a.restore_inheritance()
+    assert a.canvas.pixels == matrix and a.canvas.allowed
+    assert a.apply()
+    assert window.session.document.elements[eid].glyph_overrides["A"].pixels == tuple(map(tuple, matrix))
+
+
+def test_switch_character_after_pixel_undo_targets_new_character(window, app):
+    a = window.advanced
+    eid = a.edit.original.id
+    a.scope.setCurrentIndex(1)
+    a.controls["threshold"].spin.setValue(90)
+    QTest.qWait(130)
+    a.transform("invert"); a.pixel_history(False)
+    assert not a.pending_pixels
+    a.character.setCurrentIndex(a.character.findData("B"))
+    QTest.qWait(130)
+    assert a.pixel_draft.character == "B" and a.canvas.allowed
+    a.transform("invert")
+    expected = pixels(a.canvas)
+    assert a.apply(), a.note.text()
+    current = window.session.document.elements[eid]
+    assert set(current.glyph_overrides) == {"B"}
+    assert current.glyph_overrides["B"].pixels == expected

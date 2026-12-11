@@ -14,7 +14,7 @@ from fontstudio.validation.schema import validate_project, validate_template
 from .model import (FontSource, ImageParameters, ProjectDocument, TextParameters,
                     check_source, integer, validate_document, validate_image_parameters,
                     validate_text_parameters)
-from .storage import PRESET_FIELDS, _font_from_data, _preset_payload, load_preset, validate_preferences
+from .storage import PRESET_FIELDS, _font_from_data, _font_to_data, _preset_payload, load_preset, validate_preferences
 
 OUTPUT_DEFAULTS = {name: getattr(Project(), name)
                    for name in ("encoding", "template", "symbol", "custom_template")}
@@ -61,7 +61,8 @@ def capture_preset(document, category, element=None):
         else:
             params = document.creation_defaults["text"]
             source = _font_from_data(document.export_settings.get("creation_font", asdict(FontSource())))
-        values = {**asdict(params), **asdict(source)}
+        source_data = _font_to_data(source)
+        values = {**asdict(params), **source_data}
     elif category == "image":
         if element is not None and element.kind != "image":
             raise ValueError("image preset capture requires an image element")
@@ -97,7 +98,10 @@ def apply_preset(document, preset):
                                                        **{k: v for k, v in values.items() if k in fields})
         source = {**asdict(FontSource()), **candidate.export_settings.get("creation_font", {}),
                   **{k: v for k, v in values.items() if k in asdict(FontSource())}}
-        candidate.export_settings["creation_font"] = asdict(_font_from_data(source))
+        font_source = _font_from_data(source)
+        candidate.export_settings["creation_font"] = _font_to_data(font_source)
+        if not font_source.display_name:
+            candidate.export_settings["creation_font"].pop("display_name")
         validate_text_parameters(candidate.creation_defaults["text"])
     elif category == "image":
         candidate.creation_defaults["image"] = replace(candidate.creation_defaults["image"], **values)

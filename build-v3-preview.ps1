@@ -29,7 +29,7 @@ try {
     # Retire old previews only after the new frozen application has started successfully.
     $report = Join-Path $scratch ("matrixstudio-v3-smoke-{0}.json" -f [guid]::NewGuid().ToString('N'))
     $smokeProcess = Start-Process -FilePath (Join-Path $destination "$buildName.exe") -ArgumentList @('--smoke-test', ('"' + $report + '"')) -PassThru -Wait
-    if ($smokeProcess.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $report) -or -not (Get-Content -LiteralPath $report -Raw | ConvertFrom-Json).passed) {
+    if ($smokeProcess.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $report) -or -not (Get-Content -LiteralPath $report -Raw -Encoding UTF8 | ConvertFrom-Json).passed) {
         # Leave a visible unknown marker: later runs must not mistake this folder for a usable rollback.
         Set-Content -LiteralPath (Join-Path $distPath 'SMOKE-FAILED.txt') -Value "Frozen EXE smoke failed. Report: $report" -Encoding UTF8
         throw "New preview failed its smoke test; older previews were kept. Report: $report"

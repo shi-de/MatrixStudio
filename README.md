@@ -4,17 +4,18 @@
 
 **[下载 Windows 版](https://github.com/shi-de/MatrixStudio/releases/latest)** · **[使用指南](docs/v3-user-guide.md)** · **[反馈问题](https://github.com/shi-de/MatrixStudio/issues)**
 
-MatrixStudio 是面向嵌入式开发的 Windows 离线点阵工具。文字、图片和工程处理均在本机完成，下载包无需安装 Python。
+MatrixStudio 是面向嵌入式开发的 Windows 离线点阵工具，v1.0.0 为初始正式版。文字、图片和工程处理均在本机完成，下载包无需安装 Python。V3 工作台、CLI、工程格式及旧工程迁移接口保持兼容，不作为公开发行版本历史。
 
 ## 下载与运行
 
-1. 从 [Releases](https://github.com/shi-de/MatrixStudio/releases/latest) 下载 `MatrixStudio-3.0.2-win64.zip`。
+1. 从 [Releases](https://github.com/shi-de/MatrixStudio/releases/latest) 下载 `MatrixStudio-1.0.0-win64.zip`，使用同页外部 `SHA256SUMS.txt` 校验 ZIP 的 SHA-256。
 2. 完整解压，保留 `MatrixStudio.exe` 同目录的 `_internal`、说明和许可证文件。
 3. 双击 `MatrixStudio.exe`，新建文字或导入图片，放入 OLED 布局。
 4. 进入“字节 / 导出”，检查正式点阵并复制或导出数组。
 
-需要核对下载完整性时，可使用发布页提供的 `SHA256SUMS.txt`。
-启动与手动检查共享更新结果，无需登录或 Token；查询失败保留已知版本及上次成功时间。公开 API 受限时使用本仓库官方发布入口，按服务器建议等待后重试。点击“一键更新”下载完整包，验证 SHA-256 后退出安装，旧版可回滚；当前版本说明离线可查看。
+**旧版升级注意：**旧版 v3.0.2 的数值版本高于 v1.0.0，旧版不会通过更新检查自动发现或一键更新到 v1.0.0。必须手动从官方发布页下载完整 ZIP 并校验 SHA-256，备份原安装及工程，保存工程、退出旧程序后完整解压并替换整个程序目录；不可仅替换 EXE。
+
+启动与手动检查共享更新结果，无需登录或 Token；查询失败保留已知版本及上次成功时间。公开 API 受限时使用本仓库官方发布入口，按服务器建议等待后重试。后续数值更高的正常版本可点击“下载并更新”，验证 SHA-256 后退出安装，旧版可回滚；当前版本说明离线可查看。
 
 ## 主要功能
 
@@ -26,7 +27,7 @@ MatrixStudio 是面向嵌入式开发的 Windows 离线点阵工具。文字、�
 - **工程与草稿管理**：保存参数、布局及手工像素；切换工作区保留草稿，应用后一次撤销，支持预设与旧工程迁移。
 - **本机主题设置**：跟随系统、浅色或深色，五种预设强调色及自定义颜色；实时预览后应用或取消，主题不改变点阵与导出。
 
-左侧常驻工作区为 **OLED 布局、字节 / 导出、动画预览**。文字和图片参数使用临时编辑视图，专业参数与像素编辑在独立窗口中完成。
+左侧常驻工作区为 **OLED 布局、字节 / 导出、动画预览**。文字和图片参数使用临时编辑视图，专业参数与像素编辑在独立窗口中完成。文字打开或试算后默认编辑草稿，同尺寸参数重算保留手工修改点；图片恢复打开编辑器时的参数，而非使用文字的继承语义。
 
 ## 从源码运行
 
@@ -55,7 +56,7 @@ $env:QT_QPA_PLATFORM = 'offscreen'
 python -m pytest -q tests -k 'v3_ or test_about or test_updates'
 # 正式包构建会运行 Windows 原生冻结烟测；输出目录必须全新。
 $env:QT_QPA_PLATFORM = 'windows'
-powershell -ExecutionPolicy Bypass -File .\build-v3-preview.ps1 -Release -OutputSubdirectory matrixstudio-3_0_2-final
+powershell -ExecutionPolicy Bypass -File .\build-v3-preview.ps1 -Release -OutputSubdirectory matrixstudio-1_0_0-final
 ```
 
 正式包输出到 `dist/releases/<目录名>/MatrixStudio`。构建脚本保留预览构建兼容入口，正式发行使用 `-Release` 和 `MatrixStudio.spec`。
@@ -66,7 +67,7 @@ powershell -ExecutionPolicy Bypass -File .\build-v3-preview.ps1 -Release -Output
 - 导出的数组需配合目标工程的显示函数使用，不包含 OLED 初始化或 I²C/SPI 驱动。
 - u8g2 转换需自行提供本地转换器；不捆绑字体文件或第三方转换器。
 - 字体来源使用本地路径和哈希记录，缺失或变化时需明确重新选择。迁移旧项目时请保留原文件备份。
-- 当前验证覆盖 V3 自动化回归、850×560 窗口，以及 Windows 原生 100%／150% 冻结启动烟测。Keil 目标编译、MCU/OLED 实屏和干净 Windows 安装尚未验证。
+- 发布前必须完成相关自动化回归、850×560 窗口检查，以及正式冻结 EXE 的 Windows 原生 100%／150% 烟测（`platform=windows`、`device_pixel_ratio=1.0/1.5`），并恢复原屏幕设置；实际结果以本版核验记录为准。Keil 目标编译、MCU/OLED 实屏和干净 Windows 安装尚未验证。
 
 ## 许可证
 

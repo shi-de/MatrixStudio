@@ -1,11 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <title>MatrixStudio segmented ring</title>
-  <g fill="none" stroke-width="38" stroke-linecap="butt" stroke-dasharray="76 451.788" transform="rotate(-86 128 128)">
-    <circle cx="128" cy="128" r="84" stroke="#b6a6ef"/>
-    <circle cx="128" cy="128" r="84" stroke="#a28bdd" transform="rotate(60 128 128)"/>
-    <circle cx="128" cy="128" r="84" stroke="#8d72ce" transform="rotate(120 128 128)"/>
-    <circle cx="128" cy="128" r="84" stroke="#7659b8" transform="rotate(180 128 128)"/>
-    <circle cx="128" cy="128" r="84" stroke="#9177d0" transform="rotate(240 128 128)"/>
-    <circle cx="128" cy="128" r="84" stroke="#aa96e3" transform="rotate(300 128 128)"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 2048 2048">
+  <title>MatrixStudio · 字</title>
+  <rect x="24" y="24" width="2000" height="2000" rx="360" fill="#F5F1E8"/>
+  <rect x="48" y="48" width="1952" height="1952" rx="336" fill="none" stroke="#D8C39A" stroke-width="32"/>
+  <!-- Original geometric strokes, not a font outline. -->
+  <g fill="none" stroke="#9B7846" stroke-width="128" stroke-linecap="square" stroke-linejoin="round">
+    <path d="M1024 406 L1110 550"/>
+    <path d="M490 815 L490 625 L1558 625 L1558 815"/>
+    <path d="M680 966 L1380 966 L1024 1212 L1024 1560 Q1024 1650 910 1650 L775 1650"/>
+    <path d="M460 1320 L1588 1320"/>
   </g>
 </svg>

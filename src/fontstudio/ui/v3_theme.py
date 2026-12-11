@@ -482,10 +482,6 @@ def install_theme(owner):
         app._v3_theme_manager = manager
     owner.theme_manager = manager
     manager.bind(owner)
-    action = getattr(owner, "theme_action", None)
-    if action is None or not isValid(action):
-        action = owner.settings_menu.addAction("外观与主题…")
-        action.setObjectName("v3ThemeSettings")
-        action.triggered.connect(lambda checked=False: manager.show_settings(owner))
-        owner.theme_action = action
+    # Theme settings are reached from the persistent sidebar, not buried in Settings.
+    owner.theme_action = None
     return manager

@@ -1,0 +1,423 @@
+{
+  "files": 57,
+  "passed": 1901,
+  "failed": 1,
+  "skipped": 1,
+  "release_files": 32,
+  "release_passed": 1225,
+  "release_failed": 0,
+  "results": [
+    {
+      "file": "test_about.py",
+      "exit": 0,
+      "summary": [
+        "18 passed in 0.81s"
+      ]
+    },
+    {
+      "file": "test_adapters.py",
+      "exit": 0,
+      "summary": [
+        "9 passed, 1 skipped in 6.48s"
+      ]
+    },
+    {
+      "file": "test_animation_core.py",
+      "exit": 0,
+      "summary": [
+        "11 passed in 0.80s"
+      ]
+    },
+    {
+      "file": "test_cli.py",
+      "exit": 0,
+      "summary": [
+        "3 passed in 0.36s"
+      ]
+    },
+    {
+      "file": "test_core.py",
+      "exit": 0,
+      "summary": [
+        "236 passed in 1.16s"
+      ]
+    },
+    {
+      "file": "test_display_config.py",
+      "exit": 0,
+      "summary": [
+        "6 passed in 0.31s"
+      ]
+    },
+    {
+      "file": "test_display_preview.py",
+      "exit": 0,
+      "summary": [
+        "3 passed in 0.05s"
+      ]
+    },
+    {
+      "file": "test_display_preview_ui.py",
+      "exit": 0,
+      "summary": [
+        "3 passed in 0.32s"
+      ]
+    },
+    {
+      "file": "test_effects.py",
+      "exit": 0,
+      "summary": [
+        "14 passed in 0.28s"
+      ]
+    },
+    {
+      "file": "test_glyph_effects.py",
+      "exit": 0,
+      "summary": [
+        "125 passed in 0.62s"
+      ]
+    },
+    {
+      "file": "test_image_preview_async.py",
+      "exit": 0,
+      "summary": [
+        "4 passed in 1.07s"
+      ]
+    },
+    {
+      "file": "test_image_preview_lifecycle.py",
+      "exit": 0,
+      "summary": [
+        "1 passed in 0.51s"
+      ]
+    },
+    {
+      "file": "test_layout_helpers.py",
+      "exit": 0,
+      "summary": [
+        "29 passed in 12.14s"
+      ]
+    },
+    {
+      "file": "test_layout_insertion.py",
+      "exit": 0,
+      "summary": [
+        "14 passed in 8.76s"
+      ]
+    },
+    {
+      "file": "test_layout_ui.py",
+      "exit": 0,
+      "summary": [
+        "18 passed in 13.46s"
+      ]
+    },
+    {
+      "file": "test_live_ui.py",
+      "exit": 0,
+      "summary": [
+        "25 passed in 35.57s"
+      ]
+    },
+    {
+      "file": "test_object_workflow_v2.py",
+      "exit": 0,
+      "summary": [
+        "8 passed in 4.34s"
+      ]
+    },
+    {
+      "file": "test_page_arrays.py",
+      "exit": 0,
+      "summary": [
+        "18 passed in 4.48s"
+      ]
+    },
+    {
+      "file": "test_page_arrays_ui.py",
+      "exit": 0,
+      "summary": [
+        "13 passed in 10.72s"
+      ]
+    },
+    {
+      "file": "test_project_export.py",
+      "exit": 0,
+      "summary": [
+        "61 passed in 8.36s"
+      ]
+    },
+    {
+      "file": "test_resource_layout_workflow.py",
+      "exit": 0,
+      "summary": [
+        "2 passed in 2.61s"
+      ]
+    },
+    {
+      "file": "test_scan_modes.py",
+      "exit": 0,
+      "summary": [
+        "1 passed in 0.17s"
+      ]
+    },
+    {
+      "file": "test_screen_layout.py",
+      "exit": 0,
+      "summary": [
+        "13 passed in 1.17s"
+      ]
+    },
+    {
+      "file": "test_state_recovery.py",
+      "exit": 0,
+      "summary": [
+        "8 passed in 8.06s"
+      ]
+    },
+    {
+      "file": "test_support_ui.py",
+      "exit": 0,
+      "summary": [
+        "7 passed in 0.41s"
+      ]
+    },
+    {
+      "file": "test_ui.py",
+      "exit": 1,
+      "summary": [
+        "1 failed, 43 passed in 34.95s"
+      ]
+    },
+    {
+      "file": "test_ui_workflow.py",
+      "exit": 0,
+      "summary": [
+        "8 passed in 11.86s"
+      ]
+    },
+    {
+      "file": "test_updates.py",
+      "exit": 0,
+      "summary": [
+        "62 passed in 0.13s"
+      ]
+    },
+    {
+      "file": "test_v3_advanced.py",
+      "exit": 0,
+      "summary": [
+        "52 passed in 4.48s"
+      ]
+    },
+    {
+      "file": "test_v3_advanced_ui.py",
+      "exit": 0,
+      "summary": [
+        "42 passed in 232.81s (post-review retest)"
+      ]
+    },
+    {
+      "file": "test_v3_animation.py",
+      "exit": 0,
+      "summary": [
+        "11 passed in 2.10s"
+      ]
+    },
+    {
+      "file": "test_v3_canvas.py",
+      "exit": 0,
+      "summary": [
+        "53 passed in 0.38s"
+      ]
+    },
+    {
+      "file": "test_v3_canvas_ui.py",
+      "exit": 0,
+      "summary": [
+        "42 passed in 198.70s (0:03:18)"
+      ]
+    },
+    {
+      "file": "test_v3_cli.py",
+      "exit": 0,
+      "summary": [
+        "47 passed in 32.03s"
+      ]
+    },
+    {
+      "file": "test_v3_control_layout.py",
+      "exit": 0,
+      "summary": [
+        "8 passed (UTF-8 regression included in 179 passed targeted retest)"
+      ]
+    },
+    {
+      "file": "test_v3_effects.py",
+      "exit": 0,
+      "summary": [
+        "14 passed in 0.63s"
+      ]
+    },
+    {
+      "file": "test_v3_element_split.py",
+      "exit": 0,
+      "summary": [
+        "5 passed in 1.02s"
+      ]
+    },
+    {
+      "file": "test_v3_image.py",
+      "exit": 0,
+      "summary": [
+        "7 passed in 0.17s"
+      ]
+    },
+    {
+      "file": "test_v3_image_ui.py",
+      "exit": 0,
+      "summary": [
+        "17 passed (post-review retest, included in 83 passed affected tests)"
+      ]
+    },
+    {
+      "file": "test_v3_import_defaults.py",
+      "exit": 0,
+      "summary": [
+        "10 passed in 2.25s"
+      ]
+    },
+    {
+      "file": "test_v3_interaction_ui.py",
+      "exit": 0,
+      "summary": [
+        "10 passed in 20.14s"
+      ]
+    },
+    {
+      "file": "test_v3_migration.py",
+      "exit": 0,
+      "summary": [
+        "14 passed in 1.58s"
+      ]
+    },
+    {
+      "file": "test_v3_migration_ui.py",
+      "exit": 0,
+      "summary": [
+        "2 passed in 3.36s"
+      ]
+    },
+    {
+      "file": "test_v3_output.py",
+      "exit": 0,
+      "summary": [
+        "421 passed in 36.29s"
+      ]
+    },
+    {
+      "file": "test_v3_output_adapters.py",
+      "exit": 0,
+      "summary": [
+        "5 passed in 3.82s"
+      ]
+    },
+    {
+      "file": "test_v3_output_ui.py",
+      "exit": 0,
+      "summary": [
+        "13 passed in 27.24s"
+      ]
+    },
+    {
+      "file": "test_v3_presets.py",
+      "exit": 0,
+      "summary": [
+        "88 passed in 0.83s"
+      ]
+    },
+    {
+      "file": "test_v3_preview.py",
+      "exit": 0,
+      "summary": [
+        "4 passed in 0.36s"
+      ]
+    },
+    {
+      "file": "test_v3_project_ui.py",
+      "exit": 0,
+      "summary": [
+        "33 passed in 138.62s (0:02:18)"
+      ]
+    },
+    {
+      "file": "test_v3_release.py",
+      "exit": 0,
+      "summary": [
+        "37 passed in 0.38s"
+      ]
+    },
+    {
+      "file": "test_v3_session.py",
+      "exit": 0,
+      "summary": [
+        "11 passed in 0.16s"
+      ]
+    },
+    {
+      "file": "test_v3_stage11.py",
+      "exit": 0,
+      "summary": [
+        "3 passed in 2.06s"
+      ]
+    },
+    {
+      "file": "test_v3_storage.py",
+      "exit": 0,
+      "summary": [
+        "58 passed in 1.16s"
+      ]
+    },
+    {
+      "file": "test_v3_text.py",
+      "exit": 0,
+      "summary": [
+        "33 passed in 1.89s"
+      ]
+    },
+    {
+      "file": "test_v3_theme.py",
+      "exit": 0,
+      "summary": [
+        "47 passed in 5.84s"
+      ]
+    },
+    {
+      "file": "test_v3_update.py",
+      "exit": 0,
+      "summary": [
+        "15 passed in 2.43s"
+      ]
+    },
+    {
+      "file": "test_v3_workbench.py",
+      "exit": 0,
+      "summary": [
+        "36 passed in 153.56s (0:02:33)"
+      ]
+    }
+  ],
+  "baseline_failure": {
+    "test": "tests/test_ui.py::test_effect_navigation_and_single_about_entry",
+    "assertion": "effects_sliders[tolerance].hasFocus()",
+    "reproduced_unmodified_head": "a3c46392c92899da35ed4c50e6a587944573d69a",
+    "action": "V2 code/test preserved; no claim of an all-green full suite"
+  },
+  "checks": {
+    "compileall": true,
+    "git_diff_check": true,
+    "affected_model_image_controls": "83 passed",
+    "targeted_theme_release_about_update_support_and_controls": "179 passed",
+    "advanced_ui": "42 passed"
+  }
+}

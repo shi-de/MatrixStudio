@@ -193,9 +193,6 @@ class AdvancedEditor(QWidget):
         tools_box.addLayout(history)
         tools_box.addStretch()
         self.editor_body = EditorBody(params, tools)
-        from .v3_pixel_tools import paint_selector
-        self.paint_selector = paint_selector(self.canvas, self.mode)
-        self.editor_body.preview_layout.addWidget(self.paint_selector)
         self.parameter_scroll = self.editor_body.parameter_scroll
         layout.addWidget(self.editor_body, 1)
         view_row, self.zoom, self.grid, self.baseline = view_controls(self.canvas, self.original, baseline=True)
@@ -219,14 +216,11 @@ class AdvancedEditor(QWidget):
         self.cancel_button = QPushButton("取消草稿")
         self.cancel_button.clicked.connect(self.cancel)
         actions.addWidget(self.regenerate)
-        self.edit_candidate_pixels = QPushButton("编辑当前参数点阵")
-        self.edit_candidate_pixels.clicked.connect(self.begin_candidate_pixels)
-        actions.addWidget(self.edit_candidate_pixels)
         actions.addStretch()
         actions.addWidget(self.cancel_button)
         actions.addWidget(self.apply_button)
         layout.addLayout(actions)
-        self.note = QLabel("尚无目标；试算不能用于像素编辑、复制或导出。若出现 U+0067 等字形裁切诊断，请降低基线、增加单元高度或调整偏移后重新试算；不会静默裁切修复。")
+        self.note = QLabel("当前字符点阵自动进入可编辑草稿；应用修改才写入工程。无法安全重算时会明确提示并保留原数据。")
         self.note.setToolTip("基线控制字形相对单元的垂直位置；增大单元高度或降低基线可为下伸笔画留出空间。诊断反映当前字体和参数的真实裁切。")
         self.note.setWordWrap(True)
         layout.addWidget(self.note)
@@ -325,7 +319,7 @@ class AdvancedEditor(QWidget):
         self.schedule_trial()
 
     def restore_inheritance(self):
-        if self.edit and not self.pending_pixels:
+        if self.edit:
             self.edit.candidate.glyph_settings.pop(self.character.currentData(), None)
             self.load_controls()
             self.schedule_trial()
@@ -333,17 +327,11 @@ class AdvancedEditor(QWidget):
     def _proportional_changed(self, value):
         if self._loading or self.edit is None:
             return
-        if self.pending_pixels:
-            self.load_controls()
-            return
         self.edit.candidate.text_parameters = replace(self.edit.candidate.text_parameters, proportional=value)
         self.schedule_trial()
 
     def _font_index_changed(self, value):
         if self._loading or self.edit is None:
-            return
-        if self.pending_pixels:
-            self.load_controls()
             return
         self.edit.candidate.source = replace(self.edit.candidate.source, font_index=value)
         self.schedule_trial()
@@ -360,13 +348,15 @@ class AdvancedEditor(QWidget):
                 self.note.setText(str(exc))
 
     def schedule_trial(self, record=True):
-        if self.pixel_draft is not None and self.pending_pixels:
+        if self.pixel_draft is not None and (self.pending_pixels or self._pixel_edited):
+            self.timer.stop()
             previous = deepcopy(self.pixel_draft._candidate)
             try:
                 self._finish_native_stroke()
                 self.pixel_draft.rebase(self.edit.candidate)
                 self.canvas.set_pixels([list(row) for row in self.pixel_draft.pixels], self.pixel_draft.baseline)
-                self.canvas.allowed = True
+                self.original.set_pixels([list(row) for row in self.pixel_draft.raw_pixels], self.pixel_draft.baseline)
+                self._mode_changed()
                 self.note.setText("参数与点阵草稿已合成；手工点保留，其他像素重新生成。应用前文档保持不变。")
             except (ValueError, OSError) as exc:
                 self.edit.candidate = previous
@@ -379,49 +369,40 @@ class AdvancedEditor(QWidget):
         self._pixel_edited = False
         self.pixel_draft = None
         self._disable_pixels()
-        self.note.setText("待更新 · 仅试算；禁止像素编辑、结果复制或导出。")
+        self.note.setText("待更新 · 参数试算完成后自动编辑；应用前不写入工程。")
         if not self.timer.isActive():
             self.timer.start()
-
-    def begin_candidate_pixels(self):
-        if self.edit is None or self.pending_pixels:
-            return
-        self.timer.stop()
-        try:
-            self.edit.preview()  # Recheck real source and all glyph parameters.
-            char = self.character.currentData()
-            old = self.edit.original.glyph_overrides.get(char)
-            if old is not None and old.base_pixels is None and self.edit.candidate != self.edit.original:
-                self.note.setText("旧覆盖没有基准；先应用参数并明确处理覆盖冲突，再编辑像素。")
-                return
-            self.pixel_draft = GlyphDraft(self.session, self.edit.original.id, char, self.edit.candidate)
-            self.pixel_draft.rebase(self.edit.candidate)
-            self.canvas.set_pixels([list(row) for row in self.pixel_draft.pixels], self.pixel_draft.baseline)
-            self.canvas.allowed = True
-            for button in (*self.transforms.values(), self.undo, self.redo):
-                button.setEnabled(True)
-            self.note.setText("当前参数点阵 · 可选择画笔或橡皮；参数与像素一起应用，文档尚未改变。")
-        except (ValueError, OSError, KeyError) as exc:
-            self.note.setText(f"点阵不可编辑，草稿保留：{exc}")
 
     def trial(self):
         if self.edit is None:
             return
+        self.timer.stop()
         self._disable_pixels()
+        self.pixel_draft = None
         try:
-            result = self.edit.preview()
-            glyph = result.glyphs[self.character.currentData()]
-            self.original.set_pixels([list(row) for row in glyph.raw_pixels], glyph.baseline)
-            override = self.edit.original.glyph_overrides.get(self.character.currentData())
-            if override is not None and override.base_pixels is not None and (override.width, override.height) == (glyph.width, glyph.height):
-                from fontstudio.v3.model import rebase_override
-                self.canvas.set_pixels([list(row) for row in rebase_override(glyph.pixels, override)], glyph.baseline)
+            char = self.character.currentData()
+            if self.edit.candidate == self.edit.original:
+                draft = GlyphDraft(self.session, self.edit.original.id, char)
             else:
+                result = self.edit.preview()
+                glyph = result.glyphs[char]
+                self.original.set_pixels([list(row) for row in glyph.raw_pixels], glyph.baseline)
                 self.canvas.set_pixels([list(row) for row in glyph.pixels], glyph.baseline)
-            self.note.setText(f"试算 · {glyph.width} × {glyph.height} · advance {glyph.advance}；应用前不是正式结果，改点/复制/导出禁用。")
+                old = self.edit.original.glyph_overrides.get(char)
+                if old is not None and (old.base_pixels is None or
+                        (old.width, old.height) != (glyph.width, glyph.height)):
+                    raise ValueError("旧覆盖缺少基准或尺寸改变；请先应用参数并明确处理覆盖冲突，再编辑像素")
+                draft = GlyphDraft(self.session, self.edit.original.id, char, self.edit.candidate)
+                draft.rebase(self.edit.candidate)
+            self.pixel_draft = draft
+            self.original.set_pixels([list(row) for row in draft.raw_pixels], draft.baseline)
+            self.canvas.set_pixels([list(row) for row in draft.pixels], draft.baseline)
+            for button in (*self.transforms.values(), self.undo, self.redo):
+                button.setEnabled(True)
             self._mode_changed()
+            self.note.setText(f"试算 · {draft.width} × {draft.height} · advance {draft.advance}；当前点阵可直接编辑，参数与像素一起应用。")
         except (ValueError, OSError, KeyError) as exc:
-            self.note.setText(f"试算失败 / 待更新：{exc}")
+            self.note.setText(f"试算失败 / 不可编辑，草稿保留：{exc}")
 
     def regenerate_formal(self):
         if self.edit is None:
@@ -429,25 +410,7 @@ class AdvancedEditor(QWidget):
         if self.pending_pixels:
             self.note.setText("请先应用或取消点阵草稿；重新生成不会丢弃未应用笔画。")
             return
-        if self.edit.candidate != self.edit.original:
-            self.trial()
-            return
-        self.timer.stop()
-        self._disable_pixels()
-        try:
-            char = self.character.currentData()
-            self.pixel_draft = GlyphDraft(self.session, self.edit.original.id, char)
-            glyph = self.pixel_draft
-            self.original.set_pixels([list(row) for row in glyph.raw_pixels], glyph.baseline)
-            self.canvas.set_pixels([list(row) for row in glyph.pixels], glyph.baseline)
-            self.note.setText(f"正式字形 · {glyph.width} × {glyph.height} · advance {glyph.advance}；左键画点 / 右键擦除，Esc 取消笔画。")
-            for button in (*self.transforms.values(), self.undo, self.redo):
-                button.setEnabled(True)
-            self.canvas.allowed = True
-            self._mode_changed()
-        except (ValueError, OSError, KeyError) as exc:
-            self.pixel_draft = None
-            self.note.setText(f"待更新 / 不可编辑：{exc}")
+        self.trial()
 
     def _character_changed(self):
         if self.edit is None:
@@ -460,6 +423,10 @@ class AdvancedEditor(QWidget):
             self.character.blockSignals(False)
             self.note.setText("请先应用或取消当前字的点阵草稿，再换字。")
             return
+        if self.pixel_draft is not None:
+            self.pixel_draft.cancel()
+        self.pixel_draft = None
+        self._pixel_edited = False
         self.load_controls()
         if self.edit.candidate == self.edit.original:
             self.regenerate_formal()
@@ -508,7 +475,7 @@ class AdvancedEditor(QWidget):
             return False
 
     def reset_default_effects(self):
-        if self.edit is None or self.pending_pixels:
+        if self.edit is None:
             return
         self.edit.candidate.text_parameters = replace(self.edit.candidate.text_parameters,
             threshold=128, tolerance=0, smoothing=0, weight=0, stroke=0, despeckle=0)

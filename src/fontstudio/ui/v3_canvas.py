@@ -616,8 +616,7 @@ class CanvasWorkbenchMixin:
                     menu.addAction(self.split_text_action)
                 elif kind == "image" and editable:
                     menu.addSection("图片")
-                    menu.addAction("图片处理", self.edit_image_processing)
-                    menu.addAction("像素编辑", self.edit_image_pixels)
+                    menu.addAction("编辑图片", self.edit_image_processing)
             menu.addSection("编组与状态")
             if editable and len(instances) > 1 and all(i.group_id is None for i in instances):
                 command("分组", "group")

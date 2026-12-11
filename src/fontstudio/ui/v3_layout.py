@@ -55,8 +55,7 @@ def _add(layout, widget):
 
 
 def persistent_controls(w):
-    return (w.edit_button, w.place_button, w.advanced_button, w.image_pixels_button,
-            w.image_processing_button)
+    return (w.edit_button, w.place_button, w.advanced_button, w.image_pixels_button)
 
 
 def prepare_inspector(w):
@@ -325,7 +324,6 @@ def finish_inspector(w, element):
             image = Section("图片处理", states=w._section_states)
             layout.addWidget(image)
             image.show()
-            _add(image.content, w.image_processing_button)
             _add(image.content, w.image_pixels_button)
         _add(section.content, w.place_button)
     if w.session.selection and w.session.selection[0] == "instance":

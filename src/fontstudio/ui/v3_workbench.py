@@ -12,7 +12,7 @@ from PySide6.QtGui import QColor, QKeySequence, QPainter, QPen
 from PySide6.QtCore import QStandardPaths
 from fontstudio.v3.storage import load_preferences
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QCompleter, QFileDialog, QFormLayout, QGridLayout,
-                               QHBoxLayout, QLabel, QLineEdit, QListWidgetItem, QMessageBox, QDialog, QVBoxLayout,
+                               QHBoxLayout, QLabel, QInputDialog, QLineEdit, QListWidgetItem, QMessageBox, QDialog, QVBoxLayout,
                                QPushButton, QPlainTextEdit, QScrollArea, QToolButton, QWidget, QGroupBox)
 
 from fontstudio.core.engine import default_font
@@ -424,10 +424,9 @@ class MemoryWorkbench(ProjectWorkbenchMixin, CanvasWorkbenchMixin, PreviewWindow
         self.image_create_library.clicked.connect(lambda: self.commit_image(library_only=True))
         self.image_draft_processing_button = QPushButton("处理参数…")
         self.image_draft_processing_button.clicked.connect(self.edit_image_draft_processing)
-        self.image_pixels_button = QPushButton("编辑基础点阵…")
-        self.image_pixels_button.clicked.connect(self.edit_image_pixels)
-        self.image_processing_button = QPushButton("重新处理…")
-        self.image_processing_button.clicked.connect(self.edit_image_processing)
+        self.image_pixels_button = QPushButton("编辑图片…")
+        self.image_pixels_button.setToolTip("参数调节与像素工具在同一草稿窗口；应用后影响全部引用。")
+        self.image_pixels_button.clicked.connect(self.edit_image_processing)
         self.new_text_button = QPushButton("新建文本…")
         self.new_text_button.clicked.connect(self.new_text)
         self.edit_button = QPushButton("编辑共享文字…")
@@ -442,7 +441,7 @@ class MemoryWorkbench(ProjectWorkbenchMixin, CanvasWorkbenchMixin, PreviewWindow
         self.left.setMinimumWidth(136)
         for control in (self.new_text_button, self.new_image_button, self.image_create_place,
                         self.image_create_library, self.image_draft_processing_button,
-                        self.image_pixels_button, self.image_processing_button, self.edit_button,
+                        self.image_pixels_button, self.edit_button,
                         self.place_button, self.undo_button, self.redo_button):
             control.hide()
         self.new_image_button.setVisible(False)
@@ -641,9 +640,10 @@ class MemoryWorkbench(ProjectWorkbenchMixin, CanvasWorkbenchMixin, PreviewWindow
                 self.font_note.setText("未选择字体；点击“文件…”选择字体来源。")
             else:
                 source_status = check_source(font_source)
+                label = font_source.display_name or Path(font_source.path).name
                 self.font_note.setText(("来源已验证 · " if source_status.state == "valid" else
                                         f"来源不可用（{source_status.state}）：{source_status.detail}；点击“文件…”重新选择。\n")
-                                       + font_source.path)
+                                       + label)
         if self._image_element is not None:
             try:
                 raster = generate_image(self._image_element)
@@ -793,20 +793,23 @@ class MemoryWorkbench(ProjectWorkbenchMixin, CanvasWorkbenchMixin, PreviewWindow
         else:
             self.system_fonts.setCurrentIndex(0)
 
-    def _set_font_source(self, path):
+    def _set_font_source(self, path, display_name=None):
+        previous = self._edit_source if self.session.draft is not None else self._new_source
+        font_index = previous.font_index if previous is not None else self.font_index.value
         try:
-            candidate = FontSource(path, digest(Path(path).read_bytes()))
+            candidate = FontSource(path, digest(Path(path).read_bytes()), font_index,
+                                   (display_name if display_name is not None else (previous.display_name if previous else "")).strip())
         except OSError as exc:
             self.issue.setText(f"字体读取失败：{exc}")
             return
-        self.font_index.value = 0
-        self.font_index.setText("0")
+        self.font_index.value = font_index
+        self.font_index.setText(str(font_index))
         if self.session.draft is not None:
             self._edit_source = candidate
         else:
             self._new_source = candidate
         self._sync_font_selection(candidate)
-        self.font_note.setText(path)
+        self.font_note.setText(candidate.display_name or Path(path).name)
         self._update_preview()
 
     def _system_font_selected(self, index):
@@ -815,10 +818,14 @@ class MemoryWorkbench(ProjectWorkbenchMixin, CanvasWorkbenchMixin, PreviewWindow
             self._set_font_source(path)
 
     def choose_font(self):
-        file, _ = QFileDialog.getOpenFileName(self, "选择外链字体", "C:/Windows/Fonts", "字体 (*.ttf *.otf *.ttc);;所有文件 (*)")
+        file, _ = QFileDialog.getOpenFileName(self, "导入或重新选择字体文件", "", "字体 (*.ttf *.otf *.ttc);;所有文件 (*)")
         if file:
-            self._set_font_source(file)
-
+            previous = self._edit_source if self.session.draft is not None else self._new_source
+            default_name = previous.display_name if previous and previous.display_name else Path(file).stem
+            name, accepted = QInputDialog.getText(self, "命名字体来源", "在工程中显示的字体名称：",
+                                                   text=default_name)
+            if accepted and name.strip():
+                self._set_font_source(file, name.strip())
     def _resolve_draft(self):
         if hasattr(self, "advanced") and not self.advanced.resolve():
             return False
@@ -1361,8 +1368,6 @@ class MemoryWorkbench(ProjectWorkbenchMixin, CanvasWorkbenchMixin, PreviewWindow
         self.advanced_button.setEnabled(element is not None and element.kind == "text")
         self.image_pixels_button.setVisible(element is not None and element.kind == "image")
         self.image_pixels_button.setEnabled(element is not None and element.kind == "image")
-        self.image_processing_button.setVisible(element is not None and element.kind == "image")
-        self.image_processing_button.setEnabled(element is not None and element.kind == "image")
         self.image_draft_processing_button.setVisible(self._image_element is not None)
         self.image_draft_processing_button.setEnabled(self._image_element is not None)
         self.image_create_place.setVisible(self._image_element is not None)
@@ -1381,7 +1386,8 @@ class MemoryWorkbench(ProjectWorkbenchMixin, CanvasWorkbenchMixin, PreviewWindow
         self.creation_wrap.setVisible(self._creating)
         source = (self._edit_source if self.session.draft is not None else
                   doc.elements[self._placing_id].source if self._placing_id else self._new_source)
-        self.font_note.setText(source.path if source else "未选择字体；请选择字体文件")
+        self.font_note.setText(Path(source.path).name if source and source.path else "未选择字体；请选择字体文件")
+        self.font_note.setToolTip(source.path if source else "")
         self.frame_controls.setVisible(self._creating)
         self.draft_text.setReadOnly(bool(self._placing_id) or not (self._creating or self.session.draft))
         self.create_actions[0].setText("放置到画布" if self._placing_id else "创建并放置")

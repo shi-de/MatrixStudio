@@ -163,6 +163,13 @@ class Sidebar(QWidget):
         self.update_button.setToolTip("查看当前版本、检查更新与发布说明")
         self.update_button.clicked.connect(owner.show_about)
         layout.addWidget(self.update_button)
+        self.theme_button = QToolButton()
+        self.theme_button.setText("主题颜色")
+        self.theme_button.setAccessibleName("主题颜色")
+        self.theme_button.setToolTip("预览、应用或取消界面主题")
+        self.theme_button.setIcon(icon("settings"))
+        self.theme_button.clicked.connect(self._open_theme_settings)
+        layout.addWidget(self.theme_button)
         self.settings = QToolButton()
         self.settings.setText("设置")
         self.settings.setAccessibleName("设置")
@@ -202,10 +209,15 @@ class Sidebar(QWidget):
             role = QPalette.ColorRole.Link if button.isChecked() else QPalette.ColorRole.WindowText
             button.setIcon(icon(name, color=palette.color(role).name()))
         foreground = palette.color(QPalette.ColorRole.WindowText).name()
-        for name, button in (("settings", self.settings), ("info", self.about),
+        for name, button in (("settings", self.settings), ("settings", self.theme_button), ("info", self.about),
                              ("export", self.update_button),
                              ("collapse-left" if self.expanded else "collapse-right", self.collapse)):
             button.setIcon(icon(name, color=foreground))
+
+    def _open_theme_settings(self):
+        manager = getattr(self.owner, "theme_manager", None)
+        if manager is not None:
+            manager.show_settings(self.owner)
 
     def toggle(self):
         self.set_expanded(not self.expanded)
@@ -214,7 +226,7 @@ class Sidebar(QWidget):
         self.expanded = bool(expanded)
         self.setFixedWidth(136 if self.expanded else 54)
         self.brand.setVisible(self.expanded)
-        for button in (*self.buttons, self.settings, self.about, self.update_button):
+        for button in (*self.buttons, self.theme_button, self.settings, self.about, self.update_button):
             button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon if self.expanded else Qt.ToolButtonStyle.ToolButtonIconOnly)
         self.collapse.setText("收起" if self.expanded else "展开")
         self.refresh_theme()

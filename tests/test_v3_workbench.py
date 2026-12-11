@@ -435,6 +435,7 @@ def test_library_creation_rechecks_real_font_identity(window, app, font_source, 
     original = Path(font_source.path).read_bytes()
     font.write_bytes(original)
     monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *a, **kw: (str(font), ""))
+    monkeypatch.setattr("PySide6.QtWidgets.QInputDialog.getText", lambda *a, **kw: ("测试字体", True))
     click(window.new_text_button, app)
     click(window.new_source_button, app)
     input_text(window.draft_text, "A", app)
@@ -793,3 +794,15 @@ w.close()
     env["QT_SCALE_FACTOR"] = "1.5"
     result = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, timeout=30)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_theme_color_has_direct_sidebar_entry(window, monkeypatch):
+    opened = []
+    monkeypatch.setattr(window.theme_manager, "show_settings", lambda owner: opened.append(owner))
+    button = window.navigation.theme_button
+    assert button.text() == "主题颜色"
+    assert button.accessibleName() == "主题颜色"
+    assert button.isVisible()
+    button.click()
+    assert opened == [window]
+    assert not any(action.objectName() == "v3ThemeSettings" for action in window.settings_menu.actions())

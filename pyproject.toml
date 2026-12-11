@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "MatrixStudio"
-version = "3.0.2"
+version = "1.0.0"
 description = "Offline bitmap editor and OLED layout workbench"
 requires-python = ">=3.11"
 dependencies = ["PySide6>=6.7,<7", "Pillow>=10.4", "freetype-py>=2.5", "regex==2025.9.1"]
@@ -21,7 +21,7 @@ fontstudio-cli = "fontstudio.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-fontstudio = ["ui/assets/*.svg", "ui/assets/*.ico"]
+fontstudio = ["ui/assets/*.svg", "ui/assets/*.ico", "ui/assets/support/*.png"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

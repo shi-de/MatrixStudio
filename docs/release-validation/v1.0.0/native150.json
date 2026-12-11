@@ -1,0 +1,854 @@
+{
+  "kind": "matrixstudio-release",
+  "passed": true,
+  "platform": "windows",
+  "version": "1.0.0",
+  "blank": true,
+  "visible": true,
+  "branding": true,
+  "size": [
+    1024,
+    632
+  ],
+  "tabs": 4,
+  "dpi": 96.0,
+  "device_pixel_ratio": 1.5,
+  "navigation": true,
+  "panel_widths": [
+    240,
+    316,
+    300
+  ],
+  "theme_sidebar": true,
+  "controls_fit": true,
+  "pixel_tools": true,
+  "support_assets": true,
+  "support_images_visible": true,
+  "support_choice": true,
+  "image_defaults": true,
+  "static_only": true,
+  "editor_dprs": [
+    1.5,
+    1.5
+  ],
+  "editor_layouts": {
+    "image-0": [
+      {
+        "kind": "QComboBox",
+        "name": "像素缩放",
+        "size": [
+          98,
+          34
+        ],
+        "rects": [
+          [
+            68,
+            0,
+            30,
+            34
+          ],
+          [
+            9,
+            5,
+            54,
+            24
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "kind": "QSpinBox",
+        "name": "黑白阈值",
+        "size": [
+          91,
+          34
+        ],
+        "rects": [
+          [
+            62,
+            0,
+            29,
+            17
+          ],
+          [
+            62,
+            17,
+            29,
+            17
+          ],
+          [
+            9,
+            5,
+            48,
+            24
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "kind": "QSpinBox",
+        "name": "背景容差",
+        "size": [
+          91,
+          34
+        ],
+        "rects": [
+          [
+            62,
+            0,
+            29,
+            17
+          ],
+          [
+            62,
+            17,
+            29,
+            17
+          ],
+          [
+            9,
+            5,
+            48,
+            24
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "kind": "QDoubleSpinBox",
+        "name": "边缘平滑",
+        "size": [
+          94,
+          34
+        ],
+        "rects": [
+          [
+            65,
+            0,
+            29,
+            17
+          ],
+          [
+            65,
+            17,
+            29,
+            17
+          ],
+          [
+            9,
+            5,
+            51,
+            24
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "kind": "QSpinBox",
+        "name": "灰度粗细",
+        "size": [
+          96,
+          34
+        ],
+        "rects": [
+          [
+            67,
+            0,
+            29,
+            17
+          ],
+          [
+            67,
+            17,
+            29,
+            17
+          ],
+          [
+            9,
+            5,
+            53,
+            24
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "kind": "QSpinBox",
+        "name": "整像素粗细",
+        "size": [
+          88,
+          34
+        ],
+        "rects": [
+          [
+            59,
+            0,
+            29,
+            17
+          ],
+          [
+            59,
+            17,
+            29,
+            17
+          ],
+          [
+            9,
+            5,
+            45,
+            24
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "kind": "QSpinBox",
+        "name": "去除杂点",
+        "size": [
+          88,
+          34
+        ],
+        "rects": [
+          [
+            59,
+            0,
+            29,
+            17
+          ],
+          [
+            59,
+            17,
+            29,
+            17
+          ],
+          [
+            9,
+            5,
+            45,
+            24
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "kind": "QSpinBox",
+        "name": "背景灰度",
+        "size": [
+          91,
+          34
+        ],
+        "rects": [
+          [
+            62,
+            0,
+            29,
+            17
+          ],
+          [
+            62,
+            17,
+            29,
+            17
+          ],
+          [
+            9,
+            5,
+            48,
+            24
+          ]
+        ],
+        "passed": true
+      }
+    ],
+    "image-1": [
+      {
+        "kind": "QComboBox",
+        "name": "像素缩放",
+        "size": [
+          98,
+          34
+        ],
+        "rects": [
+          [
+            68,
+            0,
+            30,
+            34
+          ],
+          [
+            9,
+            5,
+            54,
+            24
+          ]
+        ],
+        "passed": true
+      }
+    ],
+    "text-0": [
+      {
+        "kind": "QComboBox",
+        "name": "",
+        "size": [
+          376,
+          34
+        ],
+        "rects": [
+          [
+            346,
+            0,
+            30,
+            34
+          ],
+          [
+            9,
+            5,
+            332,
+            24
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "kind": "QComboBox",
+        "name": "",
+        "size": [
+          376,
+          34
+        ],
+        "rects": [
+          [
+            346,
+            0,
+            30,
+            34
+          ],
+          [
+            9,
+            5,
+            332,
+            24
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "kind": "QComboBox",
+        "name": "像素缩放",
+        "size": [
+          98,
+          34
+        ],
+        "rects": [
+          [
+            68,
+            0,
+            30,
+            34
+          ],
+          [
+            9,
+            5,
+            54,
+            24
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "kind": "QSpinBox",
+        "name": "字号",
+        "size": [
+          98,
+          34
+        ],
+        "rects": [
+          [
+            69,
+            0,
+            29,
+            17
+          ],
+          [
+            69,
+            17,
+            29,
+            17
+          ],
+          [
+            9,
+            5,
+            55,
+            24
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "kind": "QSpinBox",
+        "name": "单元宽",
+        "size": [
+          98,
+          34
+        ],
+        "rects": [
+          [
+            69,
+            0,
+            29,
+            17
+          ],
+          [
+            69,
+            17,
+            29,
+            17
+          ],
+          [
+            9,
+            5,
+            55,
+            24
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "kind": "QSpinBox",
+        "name": "单元高",
+        "size": [
+          98,
+          34
+        ],
+        "rects": [
+          [
+            69,
+            0,
+            29,
+            17
+          ],
+          [
+            69,
+            17,
+            29,
+            17
+          ],
+          [
+            9,
+            5,
+            55,
+            24
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "kind": "QSpinBox",
+        "name": "基线",
+        "size": [
+          110,
+          34
+        ],
+        "rects": [
+          [
+            81,
+            0,
+            29,
+            17
+          ],
+          [
+            81,
+            17,
+            29,
+            17
+          ],
+          [
+            9,
+            5,
+            67,
+            24
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "kind": "QSpinBox",
+        "name": "水平偏移",
+        "size": [
+          110,
+          34
+        ],
+        "rects": [
+          [
+            81,
+            0,
+            29,
+            17
+          ],
+          [
+            81,
+            17,
+            29,
+            17
+          ],
+          [
+            9,
+            5,
+            67,
+            24
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "kind": "QSpinBox",
+        "name": "垂直偏移",
+        "size": [
+          110,
+          34
+        ],
+        "rects": [
+          [
+            81,
+            0,
+            29,
+            17
+          ],
+          [
+            81,
+            17,
+            29,
+            17
+          ],
+          [
+            9,
+            5,
+            67,
+            24
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "kind": "QSpinBox",
+        "name": "字距",
+        "size": [
+          110,
+          34
+        ],
+        "rects": [
+          [
+            81,
+            0,
+            29,
+            17
+          ],
+          [
+            81,
+            17,
+            29,
+            17
+          ],
+          [
+            9,
+            5,
+            67,
+            24
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "kind": "QSpinBox",
+        "name": "黑白阈值",
+        "size": [
+          91,
+          34
+        ],
+        "rects": [
+          [
+            62,
+            0,
+            29,
+            17
+          ],
+          [
+            62,
+            17,
+            29,
+            17
+          ],
+          [
+            9,
+            5,
+            48,
+            24
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "kind": "QSpinBox",
+        "name": "背景容差",
+        "size": [
+          91,
+          34
+        ],
+        "rects": [
+          [
+            62,
+            0,
+            29,
+            17
+          ],
+          [
+            62,
+            17,
+            29,
+            17
+          ],
+          [
+            9,
+            5,
+            48,
+            24
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "kind": "QDoubleSpinBox",
+        "name": "边缘平滑",
+        "size": [
+          94,
+          34
+        ],
+        "rects": [
+          [
+            65,
+            0,
+            29,
+            17
+          ],
+          [
+            65,
+            17,
+            29,
+            17
+          ],
+          [
+            9,
+            5,
+            51,
+            24
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "kind": "QSpinBox",
+        "name": "灰度粗细",
+        "size": [
+          96,
+          34
+        ],
+        "rects": [
+          [
+            67,
+            0,
+            29,
+            17
+          ],
+          [
+            67,
+            17,
+            29,
+            17
+          ],
+          [
+            9,
+            5,
+            53,
+            24
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "kind": "QSpinBox",
+        "name": "整像素粗细",
+        "size": [
+          88,
+          34
+        ],
+        "rects": [
+          [
+            59,
+            0,
+            29,
+            17
+          ],
+          [
+            59,
+            17,
+            29,
+            17
+          ],
+          [
+            9,
+            5,
+            45,
+            24
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "kind": "QSpinBox",
+        "name": "去除杂点",
+        "size": [
+          88,
+          34
+        ],
+        "rects": [
+          [
+            59,
+            0,
+            29,
+            17
+          ],
+          [
+            59,
+            17,
+            29,
+            17
+          ],
+          [
+            9,
+            5,
+            45,
+            24
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "kind": "QSpinBox",
+        "name": "",
+        "size": [
+          316,
+          34
+        ],
+        "rects": [
+          [
+            287,
+            0,
+            29,
+            17
+          ],
+          [
+            287,
+            17,
+            29,
+            17
+          ],
+          [
+            9,
+            5,
+            273,
+            24
+          ]
+        ],
+        "passed": true
+      }
+    ],
+    "text-1": [
+      {
+        "kind": "QComboBox",
+        "name": "",
+        "size": [
+          376,
+          34
+        ],
+        "rects": [
+          [
+            346,
+            0,
+            30,
+            34
+          ],
+          [
+            9,
+            5,
+            332,
+            24
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "kind": "QComboBox",
+        "name": "",
+        "size": [
+          376,
+          34
+        ],
+        "rects": [
+          [
+            346,
+            0,
+            30,
+            34
+          ],
+          [
+            9,
+            5,
+            332,
+            24
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "kind": "QComboBox",
+        "name": "像素缩放",
+        "size": [
+          98,
+          34
+        ],
+        "rects": [
+          [
+            68,
+            0,
+            30,
+            34
+          ],
+          [
+            9,
+            5,
+            54,
+            24
+          ]
+        ],
+        "passed": true
+      }
+    ]
+  },
+  "editor_controls_fit": true,
+  "editor_drafts": true,
+  "theme_preview": true,
+  "theme_validation": true,
+  "theme_cancel": true,
+  "theme_pixels_exports_unchanged": true,
+  "theme_buttons_visible": true,
+  "theme_restart_process": true,
+  "theme_persist": true,
+  "theme_color_picker": true,
+  "theme_system": true,
+  "about_release": true,
+  "about_version": true,
+  "offline_current_notes": true,
+  "about_actions_visible": true,
+  "small_window": true,
+  "filters_fit": true
+}

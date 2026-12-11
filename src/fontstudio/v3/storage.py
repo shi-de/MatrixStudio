@@ -30,7 +30,7 @@ PREFERENCE_FORMAT = "fontstudio-local-preferences"
 PREFERENCE_VERSION = 1
 
 PRESET_FIELDS = {
-    "font": frozenset(asdict(TextParameters())) | {"path", "accepted_sha256", "font_index"},
+    "font": frozenset(asdict(TextParameters())) | {"path", "accepted_sha256", "font_index", "display_name"},
     "image": frozenset(asdict(ImageParameters())) - {"crop"},
     "screen": frozenset({"width", "height"}),
     "bytes": frozenset({"mode", "bit_order", "reverse_x", "reverse_y", "active_low", "pad_bit", "align"}),
@@ -148,18 +148,22 @@ def _dataclass_from_data(cls, data):
             raise ValueError(f"invalid {cls.__name__}.{name} type")
     return cls(**value)
 
-
 def _font_from_data(data, project_path=None):
-    _keys(data, {"path", "accepted_sha256", "font_index"})
+    if type(data) is not dict or set(data) not in ({"path", "accepted_sha256", "font_index"},
+                                                  {"path", "accepted_sha256", "font_index", "display_name"}):
+        raise ValueError("invalid or unknown persisted fields")
     _string(data["path"], "font path")
     _string(data["accepted_sha256"], "font checksum")
+    display_name = _string(data.get("display_name", ""), "font display name")
+    if len(display_name) > 120 or "\x00" in display_name:
+        raise ValueError("invalid font display name")
     integer(data["font_index"], "font index", 0, 65535)
     path = data["path"]
     if "\x00" in path:
         raise ValueError("invalid font path")
     if path and project_path is not None and not Path(path).is_absolute():
         path = str((Path(project_path).resolve().parent / path).resolve())
-    source = FontSource(path, data["accepted_sha256"], data["font_index"])
+    source = FontSource(path, data["accepted_sha256"], data["font_index"], display_name)
     # Validate the identity without opening the external dependency.
     from .model import HEX
     if source.accepted_sha256 and not HEX.fullmatch(source.accepted_sha256):
@@ -218,8 +222,6 @@ def _element_to_data(element, project_path=None):
             "image_parameters": params,
             "image_override": _override_to_data(element.image_override) if element.image_override else None,
             "default_presentation": asdict(element.default_presentation)}
-
-
 def _element_from_data(data, project_path=None):
     _keys(data, {"id", "name", "kind", "text", "source", "text_parameters", "glyph_settings",
                  "glyph_overrides", "image_parameters", "image_override", "default_presentation"})
@@ -228,7 +230,9 @@ def _element_from_data(data, project_path=None):
         _string(data[name], name)
     source_data = _mapping(data["source"], "source")
     if source_data.get("kind") == "font":
-        _keys(source_data, {"kind", "path", "accepted_sha256", "font_index"})
+        if set(source_data) not in ({"kind", "path", "accepted_sha256", "font_index"},
+                                    {"kind", "path", "accepted_sha256", "font_index", "display_name"}):
+            raise ValueError("invalid or unknown persisted fields")
         source = _font_from_data({key: value for key, value in source_data.items() if key != "kind"}, project_path)
     elif source_data.get("kind") in ("image", "legacy_missing_image"):
         _keys(source_data, {"kind", "original_bytes", "accepted_sha256", "original_path"})

@@ -74,7 +74,7 @@ def owner(app, tmp_path, isolate_theme):
 
 
 def settings(owner, app):
-    owner.theme_action.trigger()
+    owner.theme_manager.show_settings(owner)
     app.processEvents()
     dialog = owner._theme_dialog
     assert dialog.isVisible()
@@ -89,7 +89,8 @@ def test_install_is_idempotent_and_preserves_animation_settings(owner, app):
     manager = owner.theme_manager
     before = owner.preferences_path.read_bytes()
     assert install_theme(owner) is manager
-    assert [action.objectName() for action in owner.settings_menu.actions()].count("v3ThemeSettings") == 1
+    assert not any(action.objectName() == "v3ThemeSettings" for action in owner.settings_menu.actions())
+    assert owner.theme_action is None
     assert owner.animation_action in owner.settings_menu.actions()
     assert not owner.animation_action.isChecked()
     assert manager.current == DEFAULT_THEME

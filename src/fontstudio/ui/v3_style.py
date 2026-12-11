@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 
 def style_sheet(tokens=None, *, scoped=False):
@@ -10,6 +11,10 @@ def style_sheet(tokens=None, *, scoped=False):
         from .v3_theme import theme_tokens
         tokens = theme_tokens("light", "#65529A")
     sheet = STYLE
+    assets = Path(__file__).with_name("assets")
+    for direction in ("up", "down"):
+        sheet = sheet.replace("@arrow_" + direction + "@",
+                              (assets / f"control-{direction}.svg").as_posix())
     for name, value in tokens.items():
         if isinstance(value, str):
             sheet = sheet.replace("@" + name + "@", value)
@@ -47,7 +52,7 @@ QLabel#warning, QLabel#themeError { color: @danger@; }
 QWidget#v3Sidebar { background: @raised@; border: 1px solid @border@; border-radius: 9px; }
 QLabel#sidebarBrand { font-size: 16px; font-weight: 700; color: @accent_text@; padding: 8px 3px; }
 QToolButton, QPushButton {
-    min-height: 30px; padding: 4px 10px; border-radius: 8px;
+    min-height: 36px; padding: 5px 10px; border-radius: 8px;
     background: @surface@; color: @text@; border: 1px solid @border@;
 }
 QToolButton:hover, QPushButton:hover { background: @tint@; border-color: @accent_text@; }
@@ -68,31 +73,38 @@ QToolButton#sectionToggle:hover { background: @pressed@; }
 QToolButton#draftReturn { background: @warning_surface@; color: @warning@; border-color: @warning@; }
 QToolButton#draftReturn:hover, QToolButton#draftReturn:pressed { background: @raised@; }
 QComboBox, QLineEdit, QTextEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox {
-    min-height: 30px; padding: 3px 8px; background: @surface@; color: @text@;
+    min-height: 24px; padding: 4px 8px; background: @surface@; color: @text@;
     border: 1px solid @border@; border-radius: 7px;
     selection-background-color: @accent@; selection-color: @on_accent@;
 }
 QComboBox:hover, QLineEdit:hover, QTextEdit:hover, QPlainTextEdit:hover,
 QSpinBox:hover, QDoubleSpinBox:hover { border-color: @accent_text@; }
 QComboBox:focus, QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus,
-QSpinBox:focus, QDoubleSpinBox:focus { border: 2px solid @accent_text@; }
+QSpinBox:focus, QDoubleSpinBox:focus { border: 1px solid @accent_text@; }
 QLineEdit[invalid="true"] { border: 2px solid @danger@; }
 QLineEdit:read-only, QTextEdit:read-only, QPlainTextEdit:read-only { background: @raised@; }
-QSpinBox, QDoubleSpinBox { padding-right: 32px; }
+QSpinBox, QDoubleSpinBox { padding-right: 4px; }
 QSpinBox::up-button, QDoubleSpinBox::up-button {
-    subcontrol-origin: border; subcontrol-position: top right; width: 27px;
-    border-left: 1px solid @border@; border-bottom: 1px solid @border@; background: @raised@;
+    subcontrol-origin: border; subcontrol-position: top right; width: 28px;
+    margin: 1px 1px 0 0; border-top-right-radius: 6px; background: @raised@;
 }
 QSpinBox::down-button, QDoubleSpinBox::down-button {
-    subcontrol-origin: border; subcontrol-position: bottom right; width: 27px;
-    border-left: 1px solid @border@; background: @raised@;
+    subcontrol-origin: border; subcontrol-position: bottom right; width: 28px;
+    margin: 0 1px 1px 0; border-bottom-right-radius: 6px; background: @raised@;
 }
+QSpinBox::up-arrow, QDoubleSpinBox::up-arrow { image: url("@arrow_up@"); width: 10px; height: 6px; }
+QSpinBox::down-arrow, QDoubleSpinBox::down-arrow { image: url("@arrow_down@"); width: 10px; height: 6px; }
 QSpinBox::up-button:hover, QSpinBox::down-button:hover,
 QDoubleSpinBox::up-button:hover, QDoubleSpinBox::down-button:hover { background: @tint@; }
 QSpinBox::up-button:pressed, QSpinBox::down-button:pressed,
 QDoubleSpinBox::up-button:pressed, QDoubleSpinBox::down-button:pressed { background: @pressed@; }
-QComboBox { padding-right: 28px; }
-QComboBox::drop-down { width: 25px; border-left: 1px solid @border@; }
+QComboBox { padding-right: 4px; }
+QComboBox::drop-down {
+    width: 28px; subcontrol-origin: border; subcontrol-position: top right;
+    margin: 1px; border: none; border-top-right-radius: 6px; border-bottom-right-radius: 6px; background: @raised@;
+}
+QComboBox::drop-down:hover { background: @tint@; }
+QComboBox::down-arrow { image: url("@arrow_down@"); width: 10px; height: 6px; }
 QComboBox QAbstractItemView {
     background: @surface@; color: @text@; border: 1px solid @border@;
     selection-background-color: @accent@; selection-color: @on_accent@; outline: 0;

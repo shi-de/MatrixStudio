@@ -1,0 +1,54 @@
+{
+  "passed": true,
+  "zip": "E:\\A\u6bd5\u8bbe\\66_\u77ff\u5c71\u667a\u80fd\u5b89\u5168\u5934\u76d4\\fontstudio\\dist\\releases\\matrixstudio-1_0_0-ui-final-r2\\MatrixStudio-1.0.0-win64.zip",
+  "sha256": "6e186575b484cfb720e22883782423a8d15b1e089c5cae2ae3c369a3228546e2",
+  "bytes": 52227709,
+  "manifest_files": 312,
+  "icon_sizes": [
+    [
+      16,
+      16
+    ],
+    [
+      20,
+      20
+    ],
+    [
+      24,
+      24
+    ],
+    [
+      32,
+      32
+    ],
+    [
+      40,
+      40
+    ],
+    [
+      48,
+      48
+    ],
+    [
+      64,
+      64
+    ],
+    [
+      128,
+      128
+    ],
+    [
+      256,
+      256
+    ]
+  ],
+  "exe_version": "1.0.0.0",
+  "no_fonts": true,
+  "no_bdfconv": true,
+  "assets_equal": true,
+  "support_hashes": {
+    "alipay-qr.png": "cf854abb2cafd804a42186c198749a193303f2e6cdfac999764a7e99371a7b9d",
+    "wechat-appreciation.png": "4066908fdf307f7cec3bbc0ffda9b736c70819ea8a5e5cbe6ca8e1f5d228f0c1"
+  },
+  "manifest_asInvoker": true
+}
