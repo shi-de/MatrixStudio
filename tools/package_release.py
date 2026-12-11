@@ -38,6 +38,8 @@ def package(directory: Path, version: str | None = None) -> Path:
         staged.unlink(missing_ok=True)
     checksum = hashlib.sha256(output.read_bytes()).hexdigest()
     output.with_suffix('.zip.sha256').write_text(f'{checksum}  {output.name}\n', encoding='ascii')
+    if product == 'MatrixStudio':
+        (directory.parent/'SHA256SUMS.txt').write_text(f'{checksum}  {output.name}\n', encoding='ascii')
     print(f'ZIP verified: {output.name} ({output.stat().st_size/1024/1024:.1f} MiB)')
     print(f'SHA256: {checksum}')
     return output

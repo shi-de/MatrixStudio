@@ -1,12 +1,12 @@
-# MatrixStudio 3.0.0 使用说明
+# MatrixStudio 3.0.1 使用说明
 
-> 本说明适用于 MatrixStudio 3.0.0 正式版。默认桌面入口启动当前工作台；850×560 逻辑像素窗口与 150% Qt 缩放已验证主要控件可访问。动画与刷新仅为软件模拟。
+> 本说明适用于 MatrixStudio 3.0.1 正式版。默认桌面入口启动当前工作台；窗口会为资源导航与检查器分配更合适的宽度。动画与刷新仅为软件模拟。
 
 ## 启动
 
-从 https://github.com/shi-de/MatrixStudio/releases/latest 下载 `MatrixStudio-3.0.0-win64.zip`，完整解压后双击 `MatrixStudio.exe`。需保留同目录的 `_internal`、说明及许可证文件，无需安装 Python。源码正式构建执行 `powershell -ExecutionPolicy Bypass -File .\build-v3-preview.ps1 -Release -OutputSubdirectory <全新目录名>`，输出到 `dist/releases/<目录名>/MatrixStudio`。
+从 https://github.com/shi-de/MatrixStudio/releases/latest 下载 `MatrixStudio-3.0.1-win64.zip`，完整解压后双击 `MatrixStudio.exe`。需保留同目录的 `_internal`、说明及许可证文件，无需安装 Python。源码正式构建执行 `powershell -ExecutionPolicy Bypass -File .\build-v3-preview.ps1 -Release -OutputSubdirectory <全新目录名>`，输出到 `dist/releases/<目录名>/MatrixStudio`。
 
-从源码启动时，先安装项目依赖，再在 FontStudio 项目目录运行 PowerShell：
+从源码启动时，先安装项目依赖，再在 MatrixStudio 项目目录运行 PowerShell：
 
 ```powershell
 .\start-v3.ps1
@@ -20,7 +20,7 @@ $env:PYTHONPATH = (Resolve-Path .\src).Path
 python -m fontstudio.ui.v3_workbench --size 1024x700
 ```
 
-普通启动直接进入 OLED 布局并建立空白临时工程，不自动打开最近项目。“文件”菜单可新建、打开或保存工程；“最近项目…”窗口可搜索、手动打开及移除记录，移除记录不删除文件。顶栏“新建”可创建文字或导入图片；正式像素与专业字形编辑在独立窗口进行。关闭未保存工程时可选择保存、放弃或取消。显式打开项目使用工程自身参数。窗口按可用桌面居中收缩，可用逻辑桌面不足 850×560 时明确拒绝。“关于”显示正式版本号、GitHub 仓库和问题反馈入口；新版本请从 Releases 下载。
+普通启动直接进入 OLED 布局并建立空白临时工程，不自动打开最近项目。“文件”菜单可新建、打开或保存工程；“最近项目…”窗口可搜索、手动打开及移除记录，移除记录不删除文件。顶栏“新建”可创建文字或导入图片；正式像素与专业字形编辑在独立窗口进行。关闭未保存工程时可选择保存、放弃或取消。显式打开项目使用工程自身参数。窗口按可用桌面居中收缩，可用逻辑桌面不足 850×560 时明确拒绝。“关于”显示当前版本、最新正式版和发布说明；联网检查后可点击“一键更新”，下载包先验证 SHA-256 再在退出后安装。
 
 ## 工作区按钮与草稿预览
 

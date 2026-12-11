@@ -8,12 +8,13 @@ MatrixStudio 是面向嵌入式开发的 Windows 离线点阵工具。文字、�
 
 ## 下载与运行
 
-1. 从 [Releases](https://github.com/shi-de/MatrixStudio/releases/latest) 下载 `MatrixStudio-3.0.0-win64.zip`。
+1. 从 [Releases](https://github.com/shi-de/MatrixStudio/releases/latest) 下载 `MatrixStudio-3.0.1-win64.zip`。
 2. 完整解压，保留 `MatrixStudio.exe` 同目录的 `_internal`、说明和许可证文件。
 3. 双击 `MatrixStudio.exe`，新建文字或导入图片，放入 OLED 布局。
 4. 进入“字节 / 导出”，检查正式点阵并复制或导出数组。
 
 需要核对下载完整性时，可使用发布页提供的 `SHA256SUMS.txt`。
+启动后联网检查新的正式版本；也可在“关于 MatrixStudio”中查看更新说明并点击“一键更新”。更新包会先验证 SHA-256，再在退出后替换程序，旧版可回滚。
 
 ## 主要功能
 

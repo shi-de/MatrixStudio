@@ -1,4 +1,4 @@
-"""FontStudio v3 in-memory domain; intentionally independent of Qt and v2 objects."""
+"""MatrixStudio v3 in-memory domain; independent of Qt and legacy objects."""
 from .model import (Element, FontSource, ImageSource, Instance, PixelOverride,
                     ProjectDocument, Rect, Screen, TextParameters, ImageParameters,
                     Presentation, check_source, effective_parameters, override_is_current,

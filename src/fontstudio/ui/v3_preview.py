@@ -155,7 +155,7 @@ class PreviewWindow(QMainWindow):
         layout.setContentsMargins(10, 8, 10, 8)
         layout.setSpacing(7)
         top = QHBoxLayout()
-        top.addWidget(label("FontStudio", "heading"))
+        top.addWidget(label("MatrixStudio", "heading"))
         top.addWidget(label("临时工程  /  未命名"))
         top.addStretch()
         create = QToolButton()

@@ -18,7 +18,8 @@ class Section(QWidget):
         box.setSpacing(4)
         self.toggle = QToolButton()
         self.toggle.setObjectName("sectionToggle")
-        self.toggle.setText(title)
+        self.toggle.setText(title.replace(" · ", "\n") if len(title) > 16 else title)
+        self.toggle.setToolTip(title)
         self.toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.toggle.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.toggle.setCheckable(True)
@@ -133,11 +134,11 @@ def install(w):
     w.tabs.currentChanged.connect(w._page_changed)
     w.center.setMinimumWidth(290)
     w.center.layout().setContentsMargins(0, 0, 0, 0)
-    w.left.setMinimumWidth(160)
-    w.right.setMinimumWidth(180)
+    w.left.setMinimumWidth(180)
+    w.right.setMinimumWidth(215)
     w.horizontal_split.setChildrenCollapsible(False)
-    w.horizontal_split.setSizes([150, 360, 175])
-    w.vertical_split.setSizes([560, 90])
+    w.horizontal_split.setSizes(w.preferences.get("horizontal_splitter") or [240, 650, 300])
+    w.vertical_split.setSizes(w.preferences.get("vertical_splitter") or [560, 90])
     w.horizontal_split.setStretchFactor(1, 1)
     w.horizontal_split.setStretchFactor(2, 0)
     w.centralWidget().layout().setContentsMargins(8, 6, 8, 4)
@@ -146,6 +147,9 @@ def install(w):
     _empty(left)
     _add(left, QLabel("资源与导航"))
     _add(left, w.search)
+    w.search.setToolTip("按名称或内容搜索资源")
+    w.library.setWordWrap(True)
+    w.layers.setWordWrap(True)
     _add(left, w.filter_row)
     _add(left, w.library)
     left.setStretch(left.count() - 1, 3)
@@ -232,6 +236,9 @@ def install(w):
     from .v3_style import style_sheet
     w.setStyleSheet(w.styleSheet() + style_sheet())
     w.cancel_button.setObjectName("danger")
+    for control in w.filter_buttons.values():
+        control.ensurePolished()
+        control.setFixedHeight(control.sizeHint().height())
     w.cancel_button.setToolTip("明确放弃当前草稿；切换工作区不会执行此操作")
     w.apply_action.setText("应用共享文字到工程")
     w.draft_indicator.setObjectName("draftReturn")
@@ -250,6 +257,14 @@ def install(w):
 def sync(w):
     if not hasattr(w, "navigation"):
         return
+    compact_editor = w.tabs.currentIndex() == 1 and w.width() < 1100
+    if compact_editor != getattr(w, "_compact_inspector", False):
+        if compact_editor:
+            w._layout_split_sizes = w.horizontal_split.sizes()
+        w.right.setVisible(not compact_editor)
+        if not compact_editor:
+            w.horizontal_split.setSizes(w._layout_split_sizes)
+        w._compact_inspector = compact_editor
     draft = bool(w._creating or w._image_element is not None or w.session.draft)
     if not draft and w.tabs.currentIndex() == 1:
         w.tabs.setCurrentIndex(0)
@@ -304,7 +319,7 @@ def finish_inspector(w, element):
         elif section and item.layout():
             child_layout = item.layout()
             _reparent_layout_widgets(child_layout, section.body)
-            child_layout.setParent(section.body)
+            child_layout.setParent(None)
             section.content.addLayout(child_layout)
         elif item.widget():
             widget = item.widget()

@@ -1,3 +1,23 @@
+# MatrixStudio v3.0.1｜面板显示与在线更新
+
+为单色 OLED 制作文字、图标和界面资源，支持逐字调参、点阵编辑、自由布局与嵌入式数组导出。
+
+## 本次更新
+
+- 扩大资源导航与检查器的默认显示比例，减少文本框和分组标题截断；已保存的面板位置继续生效。
+- 关于窗口展示当前版本、联网查询的最新正式版与更新内容。
+- 支持点击一键更新：下载 Windows 完整包、验证 SHA-256，并在退出程序后安装；保留可回滚的旧版目录。更新完成后可查看本次改动。
+
+## 下载与运行
+
+下载 **MatrixStudio-3.0.1-win64.zip**，完整解压后运行 **MatrixStudio/MatrixStudio.exe**，无需安装 Python。请保留同目录的 `_internal`、说明和许可证文件。
+
+仓库：[shi-de/MatrixStudio](https://github.com/shi-de/MatrixStudio) · [使用指南](https://github.com/shi-de/MatrixStudio/blob/main/docs/v3-user-guide.md) · [问题反馈](https://github.com/shi-de/MatrixStudio/issues)
+
+---
+
+## 3.0.0 历史发布说明
+
 # MatrixStudio v3.0.0｜首个正式版本
 
 为单色 OLED 制作文字、图标和界面资源，支持逐字调参、点阵编辑、自由布局与嵌入式数组导出。

@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox,
                                QInputDialog, QLabel, QLineEdit, QMessageBox, QPushButton, QPlainTextEdit,
                                QScrollArea, QSpinBox, QVBoxLayout, QWidget)
 
+from fontstudio import __version__
 from fontstudio.v3.model import BOUNDS, FontSource, check_source, digest
 from fontstudio.v3 import storage
 from fontstudio.v3.presets import apply_preset, capture_preset, startup_document
@@ -183,7 +184,7 @@ class ProjectWorkbenchMixin:
         parameters.addAction("启动恢复软件基线", self.clear_default_presets)
 
     def _update_project_title(self):
-        self.setWindowTitle(f"MatrixStudio v3.0.0 · {self.project_path.name if self.project_path else '临时工程'}"
+        self.setWindowTitle(f"MatrixStudio v{__version__} · {self.project_path.name if self.project_path else '临时工程'}"
                             + (" · 未保存 *" if self.session.dirty else ""))
         if self.project_caption is not None:
             self.project_caption.setText((self.project_path.name if self.project_path else "临时工程 / 未命名")
@@ -274,7 +275,7 @@ class ProjectWorkbenchMixin:
 
     def open_project(self, path=None):
         if path is None:
-            name, _ = QFileDialog.getOpenFileName(self, "打开项目 / 迁移旧项目", "", "FontStudio 项目 (*.fontproj);;所有文件 (*)")
+            name, _ = QFileDialog.getOpenFileName(self, "打开项目 / 迁移旧项目", "", "MatrixStudio 项目 (*.fontproj);;所有文件 (*)")
             if not name:
                 return False
             path = name

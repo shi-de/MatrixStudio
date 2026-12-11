@@ -157,6 +157,13 @@ class Sidebar(QWidget):
             layout.addWidget(button)
             self.buttons.append(button)
         layout.addStretch()
+        from fontstudio import __version__
+        self.update_button = QToolButton()
+        self.update_button.setText(f"版本 {__version__}")
+        self.update_button.setIcon(icon("export"))
+        self.update_button.setToolTip("查看当前版本、检查更新与发布说明")
+        self.update_button.clicked.connect(owner.show_about)
+        layout.addWidget(self.update_button)
         self.settings = QToolButton()
         self.settings.setText("设置")
         self.settings.setAccessibleName("设置")
@@ -188,7 +195,7 @@ class Sidebar(QWidget):
         self.expanded = bool(expanded)
         self.setFixedWidth(136 if self.expanded else 54)
         self.brand.setVisible(self.expanded)
-        for button in (*self.buttons, self.settings, self.about):
+        for button in (*self.buttons, self.settings, self.about, self.update_button):
             button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon if self.expanded else Qt.ToolButtonStyle.ToolButtonIconOnly)
         self.collapse.setIcon(icon("collapse-left" if self.expanded else "collapse-right"))
         self.collapse.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon if self.expanded else Qt.ToolButtonStyle.ToolButtonIconOnly)

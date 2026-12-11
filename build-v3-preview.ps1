@@ -20,6 +20,10 @@ try {
     Copy-Item (Join-Path $PSScriptRoot 'docs\v3-user-guide.md') (Join-Path $destination 'README-v3.md')
     Copy-Item (Join-Path $PSScriptRoot 'THIRD_PARTY_NOTICES.md') (Join-Path $destination 'THIRD_PARTY_NOTICES.md')
     Copy-Item (Join-Path $PSScriptRoot 'LICENSE') (Join-Path $destination 'LICENSE')
+    if ($Release) {
+        Copy-Item (Join-Path $PSScriptRoot 'README.md') (Join-Path $destination 'README.md')
+        Copy-Item (Join-Path $PSScriptRoot 'RELEASE_NOTES.md') (Join-Path $destination 'RELEASE_NOTES.md')
+    }
     python (Join-Path $PSScriptRoot 'tools\collect_licenses.py') --dist $destination --analysis (Join-Path $work "$buildName\Analysis-00.toc")
     if ($LASTEXITCODE -ne 0) { throw 'v3 preview license collection failed' }
     # Retire old previews only after the new frozen application has started successfully.

@@ -106,10 +106,11 @@ class AdvancedEditorDialog(QDialog):
 
 
 
+from fontstudio import __version__
 class MemoryWorkbench(ProjectWorkbenchMixin, CanvasWorkbenchMixin, PreviewWindow):
     def __init__(self, session: DocumentSession | None = None, *, config_dir=None):
         super().__init__()
-        self.setWindowTitle("MatrixStudio v3.0.0 · 点阵工作台")
+        self.setWindowTitle(f"MatrixStudio v{__version__} · 点阵工作台")
         self.project_path = None
         config_root = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppConfigLocation)
         self.config_dir = Path(config_dir) if config_dir is not None else Path(config_root or (Path.home() / ".fontstudio")) / "v3"
@@ -422,7 +423,7 @@ class MemoryWorkbench(ProjectWorkbenchMixin, CanvasWorkbenchMixin, PreviewWindow
         filter_layout = QHBoxLayout(self.filter_row)
         filter_layout.setContentsMargins(0, 0, 0, 0)
         for button in self.filter_buttons.values():
-            button.setMaximumHeight(28)
+            button.setMinimumHeight(32)
             filter_layout.addWidget(button)
         self.left.layout().addWidget(self.filter_row)
         self.layers.setMinimumHeight(90)
@@ -1373,7 +1374,7 @@ class MemoryWorkbench(ProjectWorkbenchMixin, CanvasWorkbenchMixin, PreviewWindow
             self._draft_timer.start()
 
     def closeEvent(self, event):
-        if not self._allow_project_replacement():
+        if not getattr(self, "_update_exit_authorized", False) and not self._allow_project_replacement():
             event.ignore()
             return
         self.canvas.cancel_gesture()
@@ -1412,7 +1413,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     app = QApplication.instance() or QApplication(sys.argv[:1])
     app.setApplicationName("MatrixStudio")
-    app.setApplicationVersion("3.0.0")
+    app.setApplicationVersion(__version__)
     app.setOrganizationName("MatrixStudio")
     app.setWindowIcon(app_icon())
     if args.size:
@@ -1430,6 +1431,8 @@ def main(argv=None):
     if args.size is None and window.preferences.get("window_geometry"):
         width, height = window.width(), window.height()
     fit_window_to_screen(window, app.primaryScreen().availableGeometry(), width, height)
+    from .about import check_updates_on_startup
+    window._update_controller = check_updates_on_startup(window, release_mode=True)
     return app.exec()
 
 

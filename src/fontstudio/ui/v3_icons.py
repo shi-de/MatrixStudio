@@ -40,4 +40,5 @@ def icon(name: str, *, color="#53477b", size=24) -> QIcon:
 
 
 def app_icon() -> QIcon:
-    return icon("matrix", color="#65529a", size=64)
+    from pathlib import Path
+    return QIcon(str(Path(__file__).with_name("assets") / "matrixstudio.svg"))

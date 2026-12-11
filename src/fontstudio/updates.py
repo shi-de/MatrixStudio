@@ -158,11 +158,13 @@ def check_for_updates(
     version = stable_version(tag) if isinstance(tag, str) else None
     if version is None:
         return UpdateResult("ignored", "发布版本号无法识别，已安全忽略。")
-    if version <= current:
-        return UpdateResult("current", "当前已是最新稳定版本。")
     notes = data.get("body")
+    release_url = f"{repository}/releases/tag/{quote(tag, safe='')}"
+    if version <= current:
+        return UpdateResult("current", "当前已是最新稳定版本。", tag,
+                            notes if isinstance(notes, str) and notes else "此版本未提供更新说明。", release_url)
     return UpdateResult(
         "newer", "发现新的稳定版本。", tag,
         notes if isinstance(notes, str) and notes else "此版本未提供更新说明。",
-        f"{repository}/releases/tag/{quote(tag, safe='')}",
+        release_url,
     )
