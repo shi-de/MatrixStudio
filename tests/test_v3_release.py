@@ -1,0 +1,381 @@
+"""Anonymous V3 release discovery, durable state and shared UI, entirely offline."""
+import io
+import json
+import os
+import threading
+import time
+from dataclasses import replace
+from email.utils import formatdate
+from urllib.error import HTTPError, URLError
+from urllib.request import Request
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QLabel, QScrollArea, QWidget
+
+from fontstudio import __version__
+from fontstudio.ui import about, v3_release as release
+from fontstudio.ui.v3_update import archive_name, asset_url
+
+
+class Store:
+    def __init__(self):
+        self.data = {}
+
+    def value(self, key, default=None):
+        return self.data.get(key, default)
+
+    def setValue(self, key, value):
+        self.data[key] = value
+
+    def sync(self):
+        pass
+
+
+class Clock:
+    def __init__(self):
+        self.now = 1800000000.0
+
+    def __call__(self):
+        return self.now
+
+    def advance(self, seconds):
+        self.now += seconds
+
+
+class Response(io.BytesIO):
+    def __init__(self, raw, url=release.API_URL, headers=None):
+        super().__init__(raw)
+        self.url = url
+        self.headers = headers or {}
+
+    def geturl(self):
+        return self.url
+
+
+def payload(tag="v3.0.2", **overrides):
+    data = {"draft": False, "prerelease": False, "tag_name": tag,
+            "html_url": release.REPOSITORY + "/releases/tag/" + tag,
+            "body": "# 更新\n\n- **新功能**\n- 修复问题",
+            "assets": [{"name": name, "browser_download_url": asset_url(tag, name)}
+                       for name in (archive_name(tag), "SHA256SUMS.txt")]}
+    data.update(overrides)
+    return json.dumps(data, ensure_ascii=False).encode()
+
+
+def error(code, headers=None, url=release.API_URL):
+    return HTTPError(url, code, "fixture", headers or {}, io.BytesIO(b"error"))
+
+
+class Fetch:
+    def __init__(self, *answers):
+        self.answers = list(answers)
+        self.requests = []
+
+    def __call__(self, request, timeout):
+        self.requests.append(request)
+        assert timeout == release.TIMEOUT
+        assert "Authorization" not in request.headers
+        assert "Cookie" not in request.headers
+        assert request.full_url == release.API_URL or request.full_url.startswith(release.REPOSITORY + "/releases/")
+        answer = self.answers.pop(0)
+        if isinstance(answer, BaseException):
+            raise answer
+        return answer
+
+
+def service(fetch, store=None, clock=None, **kwargs):
+    return release.ReleaseService(store if store is not None else Store(), opener=fetch,
+                                  clock=clock or Clock(), current_version="3.0.1", **kwargs)
+
+
+def website(tag="v3.0.2", *, links=None, badge=""):
+    url = release.REPOSITORY + "/releases/tag/" + tag
+    html = ('<span class="Label">' + badge + '</span><div class="markdown-body tmp-my-3">'
+            '<h2>本次更新</h2><p>新增<strong>点阵编辑</strong></p><ul><li>修复显示</li></ul></div>')
+    names = (archive_name(tag), "SHA256SUMS.txt")
+    links = links if links is not None else [asset_url(tag, name) for name in names]
+    assets = "".join('<a href="' + link.replace("https://github.com", "") + '">asset</a>' for link in links)
+    return (Response(html.encode(), url), Response(assets.encode(),
+            release.REPOSITORY + "/releases/expanded_assets/" + tag))
+
+
+def test_success_newer_persists_version_time_and_throttles():
+    store, clock = Store(), Clock()
+    fetch = Fetch(Response(payload(), headers={"ETag": '"release-2"'}))
+    checker = service(fetch, store, clock)
+    state = checker.check()
+    assert state.status == "newer" and state.newer and state.release.installable
+    assert state.last_success == clock.now and state.etag == '"release-2"'
+    assert checker.check().from_cache and checker.check(manual=True).version == "v3.0.2"
+    restored = service(Fetch(), store, clock)
+    assert restored.state.from_cache and restored.state.last_success == state.last_success
+    assert restored.state.release == state.release
+    assert restored.check().newer
+    assert len(fetch.requests) == 1
+
+
+def test_current_is_not_newer_and_recompares_cache_after_upgrade():
+    store, clock = Store(), Clock()
+    checker = service(Fetch(Response(payload("v3.0.1"))), store, clock)
+    assert checker.check().status == "current"
+    upgraded = release.ReleaseService(store, opener=Fetch(), clock=clock, current_version="3.0.2")
+    assert not upgraded.state.newer
+
+
+def test_etag_304_refreshes_success_time_preserves_notes():
+    clock = Clock()
+    fetch = Fetch(Response(payload(), headers={"ETag": '"2"'}), error(304))
+    checker = service(fetch, clock=clock)
+    first = checker.check()
+    clock.advance(release.MANUAL_INTERVAL)
+    state = checker.check(manual=True)
+    assert state.last_success == clock.now > first.last_success
+    assert state.release == first.release and state.from_cache and "304" in state.message
+    assert fetch.requests[-1].get_header("If-none-match") == '"2"'
+    assert state.failures == 0
+
+
+@pytest.mark.parametrize("failure,status", [
+    (URLError(OSError("network unreachable")), "offline"),
+    (TimeoutError("timed out"), "timeout"),
+    (URLError(TimeoutError("timed out")), "timeout"),
+    (ValueError("bad JSON"), "service_error"),
+    (error(401), "service_error"),
+])
+def test_failure_retains_success_and_recovers(failure, status):
+    clock = Clock()
+    fetch = Fetch(Response(payload()), failure, Response(payload("v3.0.3")))
+    checker = service(fetch, clock=clock)
+    first = checker.check()
+    clock.advance(release.SUCCESS_INTERVAL)
+    failed = checker.check()
+    assert failed.status == status
+    assert failed.release == first.release and failed.last_success == first.last_success
+    assert failed.newer and failed.failures == 1
+    count = len(fetch.requests)
+    assert checker.check(manual=True).status == status and len(fetch.requests) == count
+    clock.now = failed.next_check
+    recovered = checker.check()
+    assert recovered.status == "newer" and recovered.version == "v3.0.3"
+    assert recovered.failures == 0 and recovered.last_success == clock.now
+
+
+def test_no_cache_failure_never_claims_current():
+    state = service(Fetch(URLError("offline"))).check()
+    assert state.status == "offline" and not state.release and not state.last_success
+    assert not state.newer
+
+
+def test_exponential_backoff_persists_across_service_instances():
+    store, clock = Store(), Clock()
+    checker = service(Fetch(URLError("offline")), store, clock)
+    first = checker.check()
+    assert first.next_check - clock.now == release.FAILURE_INTERVAL
+    fetch = Fetch(URLError("still offline"))
+    restored = service(fetch, store, clock)
+    restored.check(manual=True)
+    assert not fetch.requests
+    clock.now = first.next_check
+    second = restored.check()
+    assert second.failures == 2 and second.next_check - clock.now == release.FAILURE_INTERVAL * 2
+
+
+def test_api_limit_uses_official_website_and_caches_api_reset():
+    clock, store = Clock(), Store()
+    reset = clock.now + 2 * release.SUCCESS_INTERVAL
+    fetch = Fetch(error(403, {"X-RateLimit-Limit": "60", "X-RateLimit-Remaining": "0",
+                              "X-RateLimit-Reset": str(reset)}), *website(), *website("v3.0.3"))
+    checker = service(fetch, store, clock)
+    state = checker.check()
+    assert state.status == "newer" and state.source == "website"
+    assert state.release.installable and "点阵编辑" in state.notes and "## 本次更新" in state.notes
+    assert state.api_retry_at == reset
+    assert checker.check().version == "v3.0.2" and len(fetch.requests) == 3
+    restored = service(fetch, store, clock)
+    clock.advance(release.SUCCESS_INTERVAL)
+    state = restored.check()
+    assert state.version == "v3.0.3" and len(fetch.requests) == 5
+    assert all(req.full_url != release.API_URL for req in fetch.requests[3:])
+
+
+@pytest.mark.parametrize("code,headers,status,seconds", [
+    (429, {"Retry-After": "120"}, "rate_limited", 120),
+    (403, {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "1800000300"}, "rate_limited", 300),
+    (403, {}, "denied", release.FAILURE_INTERVAL),
+    (503, {"Retry-After": "180"}, "service_error", 180),
+])
+def test_limit_denial_service_retry_and_no_repeated_fallback(code, headers, status, seconds):
+    clock, store = Clock(), Store()
+    fetch = Fetch(error(code, headers), error(503, url=release.LATEST_URL))
+    checker = service(fetch, store, clock)
+    state = checker.check()
+    assert state.status == status and state.next_check == clock.now + seconds
+    assert not state.last_success
+    restored = service(fetch, store, clock)
+    assert restored.check(manual=True).status == status
+    assert len(fetch.requests) == 2
+
+
+def test_retry_after_http_date():
+    clock = Clock()
+    headers = {"Retry-After": formatdate(clock.now + 240, usegmt=True)}
+    assert release._retry_at(headers, clock.now) == clock.now + 240
+
+
+@pytest.mark.parametrize("url", [
+    "https://evil.example/shi-de/MatrixStudio/releases/tag/v3.0.2",
+    "https://github.com/other/MatrixStudio/releases/tag/v3.0.2",
+    "http://github.com/shi-de/MatrixStudio/releases/tag/v3.0.2",
+    "https://github.com/shi-de/MatrixStudio/releases/tag/v3.0.2-rc1",
+    "https://github.com/shi-de/MatrixStudio/releases/tag/v3.0.2?redirect=evil",
+])
+def test_redirect_and_tag_sources_are_strict(url):
+    with pytest.raises(ValueError):
+        release._OfficialRedirect().redirect_request(Request(release.LATEST_URL), None, 302, "", {}, url)
+
+
+def test_website_rejects_prerelease_flag_and_wrong_asset_tag():
+    for responses in (website(badge="Pre-release"),
+                      website(links=[asset_url("v3.0.1", name) for name in (archive_name("v3.0.1"), "SHA256SUMS.txt")])):
+        checker = service(Fetch(error(503), *responses))
+        assert checker.check().status == "service_error"
+        assert checker.state.release is None
+
+
+@pytest.mark.parametrize("overrides", [
+    {"html_url": "https://github.com/evil/repo/releases/tag/v3.0.2"},
+    {"draft": True}, {"prerelease": True}, {"assets": None},
+    {"assets": [{"name": "SHA256SUMS.txt", "browser_download_url": "https://evil/file"}]},
+])
+def test_invalid_api_data_does_not_replace_success(overrides):
+    clock = Clock()
+    checker = service(Fetch(Response(payload()), Response(payload(**overrides))), clock=clock)
+    first = checker.check()
+    clock.advance(release.SUCCESS_INTERVAL)
+    state = checker.check()
+    assert state.status == "service_error" and state.release == first.release
+    assert state.last_success == first.last_success
+
+
+def test_missing_assets_can_show_notes_but_cannot_install():
+    state = service(Fetch(Response(payload(assets=[])))).check()
+    assert state.newer and state.release.notes and not state.release.installable
+
+
+@pytest.mark.parametrize("cached", ["bad JSON", "[]", '{"release": {}}', '{"etag":"bad\\nheader"}'])
+def test_invalid_cache_is_ignored(cached):
+    store = Store()
+    store.setValue(release.CACHE_KEY, cached)
+    assert service(Fetch(), store).state.release is None
+
+
+@pytest.fixture(scope="module")
+def app():
+    return QApplication.instance() or QApplication([])
+
+
+def settle(app, condition):
+    deadline = time.monotonic() + 3
+    while time.monotonic() < deadline:
+        app.processEvents()
+        if condition():
+            return
+        QTest.qWait(5)
+    pytest.fail("release worker did not settle")
+
+
+def test_controller_deduplicates_startup_and_multiple_manual_consumers(app):
+    entered, unblock = threading.Event(), threading.Event()
+    calls = []
+    def slow(request, timeout):
+        calls.append(request)
+        entered.set()
+        assert unblock.wait(2)
+        return Response(payload())
+    controller = release.ReleaseController(app, service=service(slow))
+    results = []
+    controller.changed.connect(results.append)
+    job = controller.check()
+    try:
+        assert entered.wait(1)
+        assert controller.check(manual=True) is job
+        assert controller.check() is job
+        assert controller.state.status == "checking"
+    finally:
+        unblock.set()
+        assert job.wait(3000)
+    settle(app, lambda: not controller.checking)
+    assert len(calls) == 1 and controller.state.newer
+    assert results[-1].status == "newer"
+    controller.check()
+    assert len(calls) == 1
+
+
+def test_ui_cache_offline_markdown_and_small_window(app, monkeypatch):
+    store, clock = Store(), Clock()
+    checker = service(Fetch(Response(payload()), URLError("offline")), store, clock)
+    state = checker.check()
+    controller = release.ReleaseController(app, service=checker)
+    monkeypatch.setattr(release, "release_controller", lambda: controller)
+    monkeypatch.setattr(about, "QSettings", lambda *args: store)
+    monkeypatch.setattr(about.v3_update, "installed_directory", lambda: None)
+    dialog = about.AboutDialog(release_mode=True, check_on_open=False)
+    dialog.resize(800, 510)
+    dialog.show()
+    app.processEvents()
+    assert not dialog.findChildren(QScrollArea)
+    assert dialog.findChild(QLabel, "aboutTitle")
+    assert not dialog.findChild(QLabel, "aboutLogo").pixmap().isNull()
+    assert dialog.width() <= 850 and dialog.height() <= 560
+    assert "v3.0.2" in dialog.latest_label.text()
+    assert "新功能" in dialog.v3_notes.toPlainText() and "**" not in dialog.v3_notes.toPlainText()
+    assert __version__ in dialog.v3_current_notes.toPlainText()
+    assert dialog.v3_notes_tabs.currentIndex() == 0
+    clock.advance(release.SUCCESS_INTERVAL)
+    job = controller.check()
+    assert job is not None and job.wait(3000)
+    settle(app, lambda: not controller.checking)
+    failed = controller.state
+    assert "网络" in dialog.v3_status.text()
+    assert "保留上次成功" in dialog.v3_success_time.text()
+    assert "v3.0.2" in dialog.latest_label.text()
+    assert failed.last_success == state.last_success
+    assert not dialog.v3_update_button.isEnabled()
+    assert dialog.v3_check_button.geometry().bottom() < dialog.height()
+    dialog.close()
+
+
+def test_notes_marker_must_match_current_version(tmp_path):
+    marker = tmp_path / "update-release-notes.txt"
+    for text in ("# MatrixStudio v1.0.0\nwrong notes", "unversioned old notes",
+                 json.dumps({"version": "v1.0.0", "notes": "wrong notes"})):
+        marker.write_text(text, encoding="utf-8")
+        assert release.update_release_notes(tmp_path) is None
+    marker.write_text(json.dumps({"version": __version__, "notes": "# 正确说明"}), encoding="utf-8")
+    assert release.update_release_notes(tmp_path) == "# 正确说明"
+    marker.write_text(f"# MatrixStudio v{__version__}\nmatching legacy notes", encoding="utf-8")
+    assert "matching legacy" in release.update_release_notes(tmp_path)
+    (tmp_path / "RELEASE_NOTES.md").write_text("# MatrixStudio v1.0.0\nwrong notes", encoding="utf-8")
+    assert "wrong notes" not in release.current_release_notes(tmp_path)
+
+
+def test_first_launch_notes_once_with_automatic_disabled(app, monkeypatch):
+    store = Store()
+    store.setValue(about.V3_AUTOMATIC_KEY, False)
+    controller = release.ReleaseController(app, service=service(Fetch()))
+    monkeypatch.setattr(release, "release_controller", lambda: controller)
+    monkeypatch.setattr(about, "QSettings", lambda *args: store)
+    monkeypatch.setattr(about.v3_update, "installed_directory", lambda: None)
+    owner = QWidget()
+    startup = about.check_updates_on_startup(owner, release_mode=True)
+    assert startup is not None
+    startup._start()
+    assert store.value(about.V3_NOTES_SEEN_KEY) == __version__
+    assert startup._popup.v3_notes_tabs.currentIndex() == 0
+    assert not controller.checking
+    assert about.check_updates_on_startup(owner, release_mode=True) is None
+    startup._popup.close()
+    owner.close()

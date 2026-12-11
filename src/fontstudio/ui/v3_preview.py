@@ -148,7 +148,6 @@ class PreviewWindow(QMainWindow):
         self.setWindowTitle("MatrixStudio v3 · 工作台界面评审")
         self.resize(1280, 790)
         self.setMinimumSize(850, 590)
-        self.setStyleSheet(STYLE)
         root = QWidget(objectName="root")
         self.setCentralWidget(root)
         layout = QVBoxLayout(root)

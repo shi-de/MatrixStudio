@@ -200,9 +200,9 @@ class MemoryCanvas(QWidget):
         self.geometry_for_screen()
         screen = self.screen()
         p = QPainter(self)
-        p.fillRect(self.rect(), QColor("#fbfbfc"))
+        p.fillRect(self.rect(), self.palette().window())
         p.fillRect(self._board, QColor("#18232b"))
-        p.setPen(QColor("#747c86"))
+        p.setPen(self.palette().text().color())
         p.drawText(16, 24, f"OLED / {screen.width} × {screen.height} · 选择工具"
                    + (" · 共享草稿预览" if self.preview_layouts else ""))
         if self.grid:

@@ -427,12 +427,31 @@ def load_preset(path):
     return _preset_payload(_read_json(path))
 
 
+THEME_DEFAULTS = {"appearance": "system", "accent": "#65529A"}
+THEME_PRESETS = {"purple": "#65529A", "blue": "#2563EB", "green": "#16835D",
+                 "orange": "#D97706", "pink": "#DB2777"}
+
+
+def validate_theme(value):
+    """Theme belongs only to local V3 preferences; require an opaque RGB color."""
+    import re
+    _keys(value, {"appearance", "accent"})
+    if type(value["appearance"]) is not str or value["appearance"] not in ("system", "light", "dark"):
+        raise ValueError("invalid theme appearance")
+    color = value["accent"]
+    if type(color) is not str or re.fullmatch(r"#[0-9a-fA-F]{6}", color) is None:
+        raise ValueError("theme accent must be #RRGGBB")
+    return {"appearance": value["appearance"], "accent": color.upper()}
+
+
 def validate_preferences(preferences):
     allowed = {"default_presets", "window_geometry", "horizontal_splitter", "vertical_splitter",
-               "update_source", "auto_update", "recent_projects", "sidebar_expanded", "page_animations"}
+               "update_source", "auto_update", "recent_projects", "sidebar_expanded", "page_animations", "theme"}
     if type(preferences) is not dict or set(preferences) - allowed:
         raise ValueError("unknown local preference")
     result = deepcopy(preferences)
+    if "theme" in result:
+        result["theme"] = validate_theme(result["theme"])
     if "default_presets" in result:
         refs = _mapping(result["default_presets"], "default presets")
         if set(refs) - PRESET_FIELDS.keys():

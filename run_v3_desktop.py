@@ -6,66 +6,164 @@ from pathlib import Path
 
 def smoke_test(report_path):
     from PIL import Image
-    from PySide6.QtWidgets import QApplication, QLabel
+    from PySide6.QtCore import QSettings, Qt
+    from PySide6.QtWidgets import QApplication, QLabel, QFileDialog
     from fontstudio.ui.v3_workbench import MemoryWorkbench, fit_window_to_screen
+    from fontstudio.ui.v3_theme import ThemeDialog, ACCENT_PRESETS
+    from fontstudio.ui.about import AboutDialog
     from fontstudio.v3 import output
-    from fontstudio.v3.model import Element, ImageParameters, ImageSource, Rect
-    import io
     from fontstudio import __version__
 
     path = Path(report_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
     app = QApplication.instance() or QApplication([])
-    window = MemoryWorkbench(config_dir=path.parent / 'v3-smoke-config')
-    result = {'kind': 'matrixstudio-release', 'passed': False, 'platform': app.platformName()}
+    # Smoke checks never write the user's registry or V3 preferences.
+    QSettings.setDefaultFormat(QSettings.Format.IniFormat)
+    QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, str(path.parent / 'smoke-settings'))
+    config = path.parent / (path.stem + '-config')
+    window = MemoryWorkbench(config_dir=config)
+    result = {'kind': 'matrixstudio-release', 'passed': False, 'platform': app.platformName(), 'version': __version__}
     try:
         fit_window_to_screen(window, app.primaryScreen().availableGeometry(), 1024, 700)
         result['blank'] = not window.session.document.elements and not window._screen().instances
-        result['visible'] = (app.primaryScreen().availableGeometry().contains(window.frameGeometry())
-                             and window.isVisible())
-        result['branding'] = window.windowTitle().startswith('MatrixStudio v3')
+        result['visible'] = app.primaryScreen().availableGeometry().contains(window.frameGeometry()) and window.isVisible()
+        result['branding'] = window.windowTitle().startswith('MatrixStudio v' + __version__)
         result['size'] = [window.width(), window.height()]
         result['tabs'] = window.tabs.count()
-        from fontstudio.ui.about import AboutDialog
-        window._about_dialog = AboutDialog(window, release_mode=True, check_on_open=False)
-        window._about_dialog.open()
-        result['about_release'] = (window._about_dialog.release_mode
-                                   and hasattr(window._about_dialog, 'v3_update_button')
-                                   and window._about_dialog.github_button.isVisible()
-                                   and window._about_dialog.issues_button.isVisible())
-        result['navigation'] = ([button.accessibleName() for button in window.navigation.buttons]
-                                == ['OLED 布局', '字节 / 导出', '动画预览']
-                                and window.tabs.currentIndex() == 0)
-        result['branding'] = (result['branding'] and window._about_dialog.windowTitle().startswith('关于 MatrixStudio')
-                              and window._about_dialog.findChild(QLabel, 'aboutTitle').text().startswith('MatrixStudio'))
-        result['version'] = __version__ in ' '.join(label.text() for label in window._about_dialog.findChildren(QLabel))
-        window._about_dialog.close()
         result['dpi'] = app.primaryScreen().logicalDotsPerInch()
         result['device_pixel_ratio'] = app.primaryScreen().devicePixelRatio()
-        app.processEvents()
+        result['navigation'] = [b.accessibleName() for b in window.navigation.buttons] == ['OLED 布局', '字节 / 导出', '动画预览']
         result['panel_widths'] = window.horizontal_split.sizes()
+
+        source = path.parent / (path.stem + '-source.png')
+        picker = QFileDialog.getOpenFileName
+        imports = []
+        try:
+            QFileDialog.getOpenFileName = staticmethod(lambda *a, **k: (str(source), ''))
+            for original, expected in [((1536,1536),(64,64)), ((256,128),(128,64)), ((32,16),(32,16))]:
+                Image.new('RGB', original, 'black').save(source)
+                window.choose_image()
+                element = window._image_element
+                assert element is not None, window.issue.text()
+                params = element.image_parameters
+                imports.append((params.base_width, params.base_height) == expected
+                               and element.source.original_bytes == source.read_bytes()
+                               and window.edit_heading.text() == '导入图片')
+                window.grab().save(str(path.with_name(path.stem + '-image.png')))
+                window.cancel_draft()
+        finally:
+            QFileDialog.getOpenFileName = picker
+        result['image_defaults'] = all(imports)
+        from fontstudio.v3.image import import_image
+        from fontstudio.v3.model import Element, Rect
+        source_copy, params = import_image(source)
+        element = Element.image_element('smoke', source_copy, params)
+        window.session.create(element, Rect(1, 1, 32, 16))
+        window.refresh()
+        before_doc = window.session.document
+        snapshot = output.render_snapshot(before_doc, 'bundle')
+        before_files = output.render_files(snapshot)
+        result['static_only'] = bool(snapshot.screen_pixels) and not any('animation' in name for name in before_files)
+
+        manager = window.theme_manager
+        initial = dict(manager.current)
+        dialog = ThemeDialog(window, manager)
+        dialog.open()
+        dialog.appearance.setCurrentIndex(dialog.appearance.findData('dark'))
+        dialog.color.setText('#2F71CA')
+        app.processEvents()
+        result['theme_preview'] = manager.current['appearance'] == 'dark'
+        dialog.color.setText('invalid')
+        result['theme_validation'] = not dialog.apply_button.isEnabled()
+        dialog.reject()
+        result['theme_cancel'] = manager.current == initial
+        checks = []
+        for mode in ('light', 'dark'):
+            for accent in ACCENT_PRESETS.values():
+                manager.apply({'appearance': mode, 'accent': accent})
+                app.processEvents()
+                checks.append(output.render_files(output.render_snapshot(window.session.document, 'bundle')) == before_files)
+        result['theme_pixels_exports_unchanged'] = all(checks) and window.session.document == before_doc
+        dialog = ThemeDialog(window, manager)
+        dialog.open()
+        dialog.appearance.setCurrentIndex(dialog.appearance.findData('dark'))
+        dialog.color.setText('#327ACB')
+        app.processEvents()
+        result['theme_buttons_visible'] = dialog.apply_button.isVisible() and dialog.rect().contains(dialog.buttons.geometry())
+        dialog.grab().save(str(path.with_name(path.stem + '-theme-dark.png')))
+        dialog.accept()
+        saved = dict(manager.current)
+        restarted = MemoryWorkbench(config_dir=config)
+        import subprocess
+        persistence_report = path.with_name(path.stem + '-restarted.json')
+        command = ([sys.executable] if getattr(sys, 'frozen', False) else [sys.executable, str(Path(__file__).resolve())])
+        subprocess.run(command + ['--verify-theme', str(config), str(persistence_report)], check=True, timeout=30)
+        result['theme_restart_process'] = json.loads(persistence_report.read_text(encoding='utf-8'))['passed']
+        result['theme_persist'] = restarted.preferences.get('theme') == saved and manager.current == saved
+        restarted.close()
+        from PySide6.QtCore import QTimer
+        from PySide6.QtGui import QColor
+        from PySide6.QtWidgets import QColorDialog
+        picker_check = ThemeDialog(window, manager)
+        picker_check.open()
+        def choose_color():
+            picker = app.activeModalWidget()
+            if isinstance(picker, QColorDialog):
+                picker.setCurrentColor(QColor('#7C65AC'))
+                picker.accept()
+        QTimer.singleShot(0, choose_color)
+        picker_check._choose_color()
+        result['theme_color_picker'] = picker_check.color.text() == '#7C65AC'
+        picker_check.reject()
+        manager.apply({'appearance': 'system', 'accent': initial['accent']})
+        result['theme_system'] = manager.current['appearance'] == 'system' and manager.tokens['dark'] == manager.system_is_dark()
+
+        about = AboutDialog(window, release_mode=True, check_on_open=False)
+        about.open()
+        app.processEvents()
+        result['about_release'] = about.release_mode and about.v3_update_button.isVisible() and about.github_button.isVisible() and about.issues_button.isVisible()
+        result['about_version'] = __version__ in about.current_label.text()
+        result['offline_current_notes'] = __version__ in about.v3_current_notes.toPlainText() and '本次更新' in about.v3_current_notes.toPlainText()
+        result['about_actions_visible'] = about.rect().contains(about.v3_check_button.geometry()) and about.v3_check_button.isVisible()
+        about.grab().save(str(path.with_name(path.stem + '-about.png')))
+        about.close()
+        for index in (1, 2, 0):
+            window.navigate(index)
+            app.processEvents()
+            result['navigation'] = result['navigation'] and window._active_page == index
+        window.resize(850, 560)
+        app.processEvents()
+        result['small_window'] = window.width() <= 850 and window.height() <= 560
         result['filters_fit'] = all(b.height() >= b.sizeHint().height() for b in window.filter_buttons.values())
-        data = io.BytesIO()
-        Image.new('RGB', (2, 2), 'black').save(data, 'PNG')
-        element = Element.image_element('smoke', ImageSource.from_bytes(data.getvalue()),
-                                        ImageParameters(base_width=2, base_height=2))
-        window.session.create(element, Rect(1, 1, 2, 2))
-        snapshot = output.render_snapshot(window.session.document, 'bundle')
-        files = output.render_files(snapshot)
-        result['static_only'] = bool(snapshot.screen_pixels) and not any('animation' in name for name in files)
-        result['passed'] = (all(result[key] for key in ('blank', 'visible', 'about_release', 'version',
-                                                        'static_only', 'branding', 'navigation', 'filters_fit'))
-                            and result['tabs'] == 4)
+        window.grab().save(str(path.with_name(path.stem + '-main.png')))
+        required = ('blank','visible','branding','navigation','image_defaults','static_only','theme_preview',
+                    'theme_validation','theme_cancel','theme_pixels_exports_unchanged','theme_buttons_visible',
+                    'theme_persist','theme_restart_process','theme_color_picker','theme_system','about_release','about_version',
+                    'offline_current_notes','about_actions_visible','small_window','filters_fit')
+        result['passed'] = all(result[key] for key in required) and result['tabs'] == 4
     except Exception as exc:
         result['error'] = str(exc)
+        import traceback
+        result['traceback'] = traceback.format_exc()
     finally:
+        window.cancel_draft()
         window.session.mark_saved(window.session.document)
         window.close()
-        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
     return 0 if result['passed'] else 1
 
 
 if __name__ == '__main__':
+    if len(sys.argv) == 4 and sys.argv[1] == '--verify-theme':
+        from PySide6.QtWidgets import QApplication
+        from fontstudio.ui.v3_workbench import MemoryWorkbench
+        app = QApplication([])
+        window = MemoryWorkbench(config_dir=Path(sys.argv[2]))
+        passed = (window.preferences.get('theme') == {'appearance': 'dark', 'accent': '#327ACB'}
+                  and window.theme_manager.current == window.preferences['theme'])
+        window.close()
+        Path(sys.argv[3]).write_text(json.dumps({'passed': passed}), encoding='utf-8')
+        raise SystemExit(0 if passed else 1)
     if len(sys.argv) == 3 and sys.argv[1] == '--smoke-test':
         raise SystemExit(smoke_test(sys.argv[2]))
     from fontstudio.ui.v3_workbench import main

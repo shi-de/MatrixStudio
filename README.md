@@ -8,22 +8,23 @@ MatrixStudio 是面向嵌入式开发的 Windows 离线点阵工具。文字、�
 
 ## 下载与运行
 
-1. 从 [Releases](https://github.com/shi-de/MatrixStudio/releases/latest) 下载 `MatrixStudio-3.0.1-win64.zip`。
+1. 从 [Releases](https://github.com/shi-de/MatrixStudio/releases/latest) 下载 `MatrixStudio-3.0.2-win64.zip`。
 2. 完整解压，保留 `MatrixStudio.exe` 同目录的 `_internal`、说明和许可证文件。
 3. 双击 `MatrixStudio.exe`，新建文字或导入图片，放入 OLED 布局。
 4. 进入“字节 / 导出”，检查正式点阵并复制或导出数组。
 
 需要核对下载完整性时，可使用发布页提供的 `SHA256SUMS.txt`。
-启动后联网检查新的正式版本；也可在“关于 MatrixStudio”中查看更新说明并点击“一键更新”。更新包会先验证 SHA-256，再在退出后替换程序，旧版可回滚。
+启动与手动检查共享更新结果，无需登录或 Token；查询失败保留已知版本及上次成功时间。公开 API 受限时使用本仓库官方发布入口，按服务器建议等待后重试。点击“一键更新”下载完整包，验证 SHA-256 后退出安装，旧版可回滚；当前版本说明离线可查看。
 
 ## 主要功能
 
 - **文字取模与逐字调节**：选择本地字体，调整字号、单元、基线、偏移和效果；支持逐字继承与独立设置。
-- **图片处理与像素编辑**：调整尺寸、裁剪、旋转和黑白效果，用画笔、橡皮、选区及几何工具修整点阵。
+- **图片处理与像素编辑**：新图片默认按比例完整缩入当前 OLED，小图不放大；原始副本保留，基础点阵仍可手动调整。支持裁剪、旋转、黑白效果和像素修整。
 - **OLED 自由布局**：同一元素多次放置，支持位置、对齐、分布、层级、编组、拆字和撤销重做。
 - **字节检查与导出**：检查排列、位序及极性，导出独立资源、整页、部件和资源包，支持 C51 输出及 u8g2 转换入口。
 - **动画与刷新预览**：查看渐显、闪烁、滑入，以及整屏、分页和 tile 的软件刷新过程。
 - **工程与草稿管理**：保存参数、布局及手工像素；切换工作区保留草稿，应用后一次撤销，支持预设与旧工程迁移。
+- **本机主题设置**：跟随系统、浅色或深色，五种预设强调色及自定义颜色；实时预览后应用或取消，主题不改变点阵与导出。
 
 左侧常驻工作区为 **OLED 布局、字节 / 导出、动画预览**。文字和图片参数使用临时编辑视图，专业参数与像素编辑在独立窗口中完成。
 
@@ -54,7 +55,7 @@ $env:QT_QPA_PLATFORM = 'offscreen'
 python -m pytest -q tests -k 'v3_ or test_about or test_updates'
 # 正式包构建会运行 Windows 原生冻结烟测；输出目录必须全新。
 $env:QT_QPA_PLATFORM = 'windows'
-powershell -ExecutionPolicy Bypass -File .\build-v3-preview.ps1 -Release -OutputSubdirectory matrixstudio-3_0_0
+powershell -ExecutionPolicy Bypass -File .\build-v3-preview.ps1 -Release -OutputSubdirectory matrixstudio-3_0_2-final
 ```
 
 正式包输出到 `dist/releases/<目录名>/MatrixStudio`。构建脚本保留预览构建兼容入口，正式发行使用 `-Release` 和 `MatrixStudio.spec`。

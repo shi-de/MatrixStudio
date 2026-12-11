@@ -1,7 +1,8 @@
 """Small consistent vector icon set for the V3 desktop workbench."""
-from PySide6.QtCore import QByteArray, Qt
-from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
+from PySide6.QtCore import QByteArray, Qt, QRectF
+from PySide6.QtGui import QColor, QIcon, QIconEngine, QPainter, QPixmap, QPalette
 from PySide6.QtSvg import QSvgRenderer
+from PySide6.QtWidgets import QApplication
 
 _PATHS = {
     "matrix": '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 3v18M13 3v18M18 3v18M3 8h18M3 13h18M3 18h18"/>',
@@ -22,21 +23,36 @@ _PATHS = {
 }
 
 
-def icon(name: str, *, color="#53477b", size=24) -> QIcon:
-    path = _PATHS.get(name)
-    if path is None:
-        return QIcon()
-    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">'
-           f'<g fill="none" stroke="{color}" stroke-width="1.8" stroke-linecap="round" '
-           f'stroke-linejoin="round">{path}</g></svg>')
-    renderer = QSvgRenderer(QByteArray(svg.encode("utf-8")))
-    pixmap = QPixmap(size, size)
-    pixmap.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(pixmap)
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    renderer.render(painter)
-    painter.end()
-    return QIcon(pixmap)
+class _VectorIcon(QIconEngine):
+    def __init__(self, name, color=None):
+        super().__init__()
+        self.name, self.color = name, color
+
+    def clone(self):
+        return _VectorIcon(self.name, self.color)
+
+    def paint(self, painter, rect, mode, state):
+        group = QPalette.ColorGroup.Disabled if mode == QIcon.Mode.Disabled else QPalette.ColorGroup.Active
+        manager = getattr(QApplication.instance(), "_v3_theme_manager", None)
+        ink = (manager.tokens["disabled_text" if mode == QIcon.Mode.Disabled else "text"] if manager else
+               QApplication.palette().color(group, QPalette.ColorRole.WindowText).name())
+        color = self.color or ink
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
+               f'<g fill="none" stroke="{color}" stroke-width="1.8" stroke-linecap="round" '
+               f'stroke-linejoin="round">{_PATHS[self.name]}</g></svg>')
+        QSvgRenderer(QByteArray(svg.encode())).render(painter, QRectF(rect))
+
+    def pixmap(self, size, mode, state):
+        pixmap = QPixmap(size)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        self.paint(painter, pixmap.rect(), mode, state)
+        painter.end()
+        return pixmap
+
+
+def icon(name: str, *, color=None, size=24) -> QIcon:
+    return QIcon(_VectorIcon(name, color)) if name in _PATHS else QIcon()
 
 
 def app_icon() -> QIcon:

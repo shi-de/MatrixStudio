@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import Property, QEasingCurve, QPropertyAnimation, Qt
-from PySide6.QtGui import QColor, QPainter
+from PySide6.QtCore import Property, QEasingCurve, QEvent, QPropertyAnimation, Qt
+from PySide6.QtGui import QPainter, QPalette
 from PySide6.QtWidgets import (QDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton,
                                QScrollArea, QStyle, QToolButton, QVBoxLayout, QWidget)
 
@@ -120,7 +120,7 @@ class TransitionLayer(QWidget):
         if self.old is None or self.new is None:
             return
         painter = QPainter(self)
-        painter.fillRect(self.rect(), QColor("#f7f6f3"))
+        painter.fillRect(self.rect(), self.palette().color(QPalette.ColorRole.Window))
         shift = round(12 * self.direction)
         painter.setOpacity(1 - self._progress)
         painter.drawPixmap(0, round(-shift * self._progress), self.old)
@@ -151,7 +151,6 @@ class Sidebar(QWidget):
             button.setToolTip(title)
             button.setIcon(icon(self.ICONS[index]))
             button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-            button.setCheckable(True)
             button.setCheckable(True)
             button.clicked.connect(lambda checked=False, i=index: owner.navigate(i))
             layout.addWidget(button)
@@ -187,6 +186,26 @@ class Sidebar(QWidget):
     def select(self, index):
         for i, button in enumerate(self.buttons):
             button.setChecked(i == index)
+        self.refresh_theme()
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.PaletteChange, QEvent.Type.ApplicationPaletteChange):
+            self.refresh_theme()
+
+    def refresh_theme(self):
+        """Regenerate navigation glyphs after palette/selection changes."""
+        if not hasattr(self, "collapse"):
+            return
+        palette = self.palette()
+        for name, button in zip(self.ICONS, self.buttons):
+            role = QPalette.ColorRole.Link if button.isChecked() else QPalette.ColorRole.WindowText
+            button.setIcon(icon(name, color=palette.color(role).name()))
+        foreground = palette.color(QPalette.ColorRole.WindowText).name()
+        for name, button in (("settings", self.settings), ("info", self.about),
+                             ("export", self.update_button),
+                             ("collapse-left" if self.expanded else "collapse-right", self.collapse)):
+            button.setIcon(icon(name, color=foreground))
 
     def toggle(self):
         self.set_expanded(not self.expanded)
@@ -197,7 +216,8 @@ class Sidebar(QWidget):
         self.brand.setVisible(self.expanded)
         for button in (*self.buttons, self.settings, self.about, self.update_button):
             button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon if self.expanded else Qt.ToolButtonStyle.ToolButtonIconOnly)
-        self.collapse.setIcon(icon("collapse-left" if self.expanded else "collapse-right"))
+        self.collapse.setText("收起" if self.expanded else "展开")
+        self.refresh_theme()
         self.collapse.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon if self.expanded else Qt.ToolButtonStyle.ToolButtonIconOnly)
         self.collapse.setToolTip(self.collapse.text())
         self.collapse.setAccessibleName(self.collapse.text())

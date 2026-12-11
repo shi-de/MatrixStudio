@@ -37,11 +37,13 @@ def test_verified_staging_keeps_installation_untouched(tmp_path):
     (install / 'MatrixStudio.exe').write_bytes(b'old')
     data = zipped({'MatrixStudio/MatrixStudio.exe': b'new', 'MatrixStudio/_internal/a.dll': b'lib'})
     progress = []
+    phases = []
     staging = update.stage_release('v3.0.2', install, opener=fake_download(data),
-                                   progress=lambda a, b: progress.append((a, b)))
+                                   progress=lambda a, b: progress.append((a, b)), phase=phases.append)
     assert (install / 'MatrixStudio.exe').read_bytes() == b'old'
     assert (staging / 'prepared/MatrixStudio.exe').read_bytes() == b'new'
     assert progress[-1] == (len(data), len(data))
+    assert phases == ['downloading', 'verifying', 'extracting']
 
 
 def test_bad_checksum_removes_staging_and_keeps_install(tmp_path):
@@ -141,4 +143,26 @@ def test_inspector_form_and_filter_buttons_fit(tmp_path):
     assert all(b.height() >= b.sizeHint().height() for b in window.filter_buttons.values())
     window.session.mark_saved(window.session.document)
     window.close()
+    app.processEvents()
+
+
+def test_checksum_failure_never_announces_extraction(tmp_path):
+    install = tmp_path / 'MatrixStudio'
+    install.mkdir()
+    (install / 'MatrixStudio.exe').write_bytes(b'old')
+    phases = []
+    with pytest.raises(ValueError, match='SHA256'):
+        update.stage_release('v3.0.2', install, opener=fake_download(b'bad', '0' * 64), phase=phases.append)
+    assert phases == ['downloading', 'verifying']
+    assert list(tmp_path.iterdir()) == [install]
+
+
+def test_preparation_phase_ui(tmp_path):
+    app = QApplication.instance() or QApplication([])
+    dialog = AboutDialog(release_mode=True, check_on_open=False)
+    dialog._v3_phase('verifying')
+    assert '校验 SHA256' in dialog.v3_status.text()
+    dialog._v3_phase('extracting')
+    assert '安全解压' in dialog.v3_status.text()
+    dialog.close()
     app.processEvents()

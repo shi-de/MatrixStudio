@@ -36,19 +36,35 @@ class FittedImage:
     base_size: tuple[int, int]
 
 
-def _decode(source: ImageSource):
+def _decode(source: ImageSource, *, max_source_pixels: int | None = None):
     status = check_source(source)
     if status.state != "valid":
         raise ValueError(f"image source {status.state}: {status.detail}")
     try:
         with Image.open(io.BytesIO(source.original_bytes)) as opened:
+            if max_source_pixels is not None and opened.width * opened.height > max_source_pixels:
+                raise ValueError("image exceeds supported 4,194,304-pixel processing budget")
             opened.load()
             return opened.convert("RGBA")
     except (OSError, ValueError, Image.DecompressionBombError) as exc:
         raise ValueError(f"invalid image: {exc}") from exc
 
 
-def import_image(path: str | Path, parameters: ImageParameters | None = None) -> tuple[ImageSource, ImageParameters]:
+def import_base_size(width: int, height: int, oled_width: int, oled_height: int) -> tuple[int, int]:
+    """Initial contain size only; use integer arithmetic to avoid overflow/round-up."""
+    if any(type(value) is not int or value < 1 for value in (width, height, oled_width, oled_height)):
+        raise ValueError("image and OLED dimensions must be positive integers")
+    # Choose the limiting rational scale without floating-point rounding at the edge.
+    numerator, denominator = 1, 1
+    for bound, original in ((oled_width, width), (oled_height, height)):
+        if bound * denominator < numerator * original:
+            numerator, denominator = bound, original
+    return (max(1, width * numerator // denominator),
+            max(1, height * numerator // denominator))
+
+
+def import_image(path: str | Path, parameters: ImageParameters | None = None, *,
+                 oled_size: tuple[int, int] | None = None) -> tuple[ImageSource, ImageParameters]:
     """Read exactly once; source bytes become the authoritative session copy."""
     path = Path(path)
     try:
@@ -56,13 +72,14 @@ def import_image(path: str | Path, parameters: ImageParameters | None = None) ->
     except OSError as exc:
         raise ValueError(f"image read failed: {exc}") from exc
     source = ImageSource.from_bytes(data, str(path.resolve()))
-    image = _decode(source)
+    image = _decode(source, max_source_pixels=MAX_PIXELS)
     params = parameters or ImageParameters()
     # Natural dimensions are measured after crop/rotation/mirroring, before binary processing.
     image = _transform(image, params, crop_only=True)
     if image.width * image.height > MAX_PIXELS:
         raise ValueError("image exceeds supported 4,194,304-pixel processing budget")
-    params = ImageParameters(**{**params.__dict__, "base_width": image.width, "base_height": image.height})
+    width, height = import_base_size(image.width, image.height, *oled_size) if oled_size else image.size
+    params = ImageParameters(**{**params.__dict__, "base_width": width, "base_height": height})
     validate_image_parameters(params)
     return source, params
 

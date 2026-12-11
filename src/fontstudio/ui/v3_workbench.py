@@ -19,7 +19,7 @@ from fontstudio.core.engine import default_font
 from fontstudio.v3 import DocumentSession, Element, FontSource, ImageParameters, Rect, check_source
 from fontstudio.v3.model import digest
 from fontstudio.v3.text import TextRenderBatch, TextService
-from fontstudio.v3.image import ImageEdit, ImagePixelDraft, fit_image, generate_image, import_image
+from fontstudio.v3.image import ImageEdit, ImagePixelDraft, fit_image, generate_image, import_image, import_base_size
 from .v3_image import ImagePixelDialog, ImageProcessingDialog, ImageDraftProcessingDialog
 from .v3_preview import PreviewWindow
 from .v3_advanced import AdvancedEditor, conflict_decisions
@@ -172,6 +172,12 @@ class MemoryWorkbench(ProjectWorkbenchMixin, CanvasWorkbenchMixin, PreviewWindow
         self._active_page = 0
         self._navigation_lock = False
         v3_layout.install(self)
+        from .v3_theme import install_theme
+        install_theme(self)
+        from .v3_release import release_controller
+        self.release_controller = release_controller()
+        self.release_controller.changed.connect(self._release_state_changed)
+        self._release_state_changed(self.release_controller.state)
         self._recent_dialog = None
         from .v3_controls import WheelGuard
         self._wheel_guard = WheelGuard(self)
@@ -258,7 +264,32 @@ class MemoryWorkbench(ProjectWorkbenchMixin, CanvasWorkbenchMixin, PreviewWindow
             self.page_stack.layout().activate()
             self.transition.start(before, self.page_stack.grab(), 1 if index > old_index else -1)
 
+    def _release_state_changed(self, state):
+        from .v3_icons import icon
+        button = self.navigation.update_button
+        if state.newer:
+            button.setText("更新到 " + state.version.lstrip("vV"))
+            button.setAccessibleName("发现新版本 " + state.version + "，查看更新")
+            button.setToolTip("发现新正式版；点击查看更新内容并下载更新")
+            button.setObjectName("primary")
+            button.setIcon(icon("info"))
+        else:
+            button.setText(f"版本 {__version__}")
+            button.setAccessibleName("版本与更新")
+            button.setToolTip(state.message + " 点击查看版本与更新。")
+            button.setObjectName("")
+            button.setIcon(icon("export"))
+        button.style().unpolish(button)
+        button.style().polish(button)
+        button.update()
+
     def show_about(self):
+        from shiboken6 import isValid
+        existing = getattr(self, "_about_dialog", None)
+        if existing is not None and isValid(existing) and existing.isVisible():
+            existing.raise_()
+            existing.activateWindow()
+            return
         from .about import AboutDialog
         dialog = AboutDialog(self, release_mode=True)
         dialog.open()
@@ -681,7 +712,9 @@ class MemoryWorkbench(ProjectWorkbenchMixin, CanvasWorkbenchMixin, PreviewWindow
         if not path:
             return
         try:
-            source, params = import_image(path, self.session.document.creation_defaults["image"])
+            screen = self.session.document.screens[self.session.document.active_screen_id]
+            source, params = import_image(path, self.session.document.creation_defaults["image"],
+                                          oled_size=(screen.width, screen.height))
             names = {element.name for element in self.session.document.elements.values()}
             number = 1
             while f"图片{number}" in names:
@@ -1357,6 +1390,10 @@ class MemoryWorkbench(ProjectWorkbenchMixin, CanvasWorkbenchMixin, PreviewWindow
         self.edit_scope.setText(f"共享文字草稿 · {draft.original.name} · 影响 {self.session.reference_count(draft.target_id)} 次放置"
                                 if draft else "放置库内文本 · 仅新增当前实例" if self._placing_id else "新建文本 · 完整文字 / 字体 / 初始框")
         self.edit_heading.setText("编辑共享文字" if draft else "放置库内文本" if self._placing_id else "新建文本")
+        if self._image_element is not None:
+            self.edit_heading.setText("导入图片")
+            self.edit_scope.setText("图片草稿 · 原图保留原始分辨率 · 基础点阵可独立调整")
+        self.draft_text.setVisible(self._image_element is None)
         self.image_source.setVisible(self._image_element is not None)
         if not self.output.text() or "待阶段 09" in self.output.text():
             self.output.setText("选择元素或页面目标，在字节 / 导出中检查正式结果。")

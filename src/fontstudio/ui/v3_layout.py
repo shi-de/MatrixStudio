@@ -220,25 +220,10 @@ def install(w):
     w._draft_timer.setInterval(200)
     w._draft_timer.timeout.connect(lambda: sync(w))
     w._draft_timer.start()
-    w.setStyleSheet(w.styleSheet() + """
-        QWidget#root { background: #f7f6f3; }
-        QWidget#v3Sidebar { background: #ffffff; border-right: 1px solid #dfdfe6; }
-        QLabel#sidebarBrand { font-size: 16px; font-weight: 700; color: #5953a0; padding: 8px 3px; }
-        QToolButton#navItem { border: 0; background: transparent; text-align: left;
-                              min-height: 35px; padding: 5px 7px; border-radius: 9px; }
-        QToolButton#navItem:hover { background: #f0eefb; }
-        QToolButton#navItem:checked { background: #e8e7f9; color: #4e4898; font-weight: 700; }
-        QLabel#homeTitle { font-size: 23px; font-weight: 700; color: #272638; }
-        QLabel#homeHint { color: #67677a; }
-        QFrame#homeCard { background: #ffffff; border: 1px solid #dedee6; border-radius: 13px; }
-        QFrame#surface { border-radius: 10px; }
-    """)
-    from .v3_style import style_sheet
-    w.setStyleSheet(w.styleSheet() + style_sheet())
     w.cancel_button.setObjectName("danger")
     for control in w.filter_buttons.values():
         control.ensurePolished()
-        control.setFixedHeight(control.sizeHint().height())
+        control.setFixedHeight(max(44, control.sizeHint().height() + 4))
     w.cancel_button.setToolTip("明确放弃当前草稿；切换工作区不会执行此操作")
     w.apply_action.setText("应用共享文字到工程")
     w.draft_indicator.setObjectName("draftReturn")

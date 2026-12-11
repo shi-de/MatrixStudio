@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import weakref
+import json
 
 from PySide6.QtCore import QObject, QSettings, QThread, QTimer, Qt, QUrl, Signal, Slot
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QDialog, QFormLayout, QFrame, QHBoxLayout,
     QLabel, QLineEdit, QPlainTextEdit, QPushButton, QVBoxLayout, QFileDialog, QScrollArea, QWidget,
+    QTextBrowser, QTabWidget,
 )
 from shiboken6 import isValid
 
@@ -17,15 +19,15 @@ from fontstudio.updates import (
     check_for_updates, load_config, normalize_repository, normalize_sponsor_url,
 )
 from fontstudio.ui.theme import STYLE
-from fontstudio.ui import v3_update
-from fontstudio.updates import stable_version
-import os
+from fontstudio.ui import v3_update, v3_release
+from datetime import datetime
 import shutil
 from pathlib import Path
 from urllib.error import URLError, HTTPError
 from zipfile import BadZipFile
 from PySide6.QtWidgets import QMessageBox
 V3_AUTOMATIC_KEY = "updates/v3_automatic"
+V3_NOTES_SEEN_KEY = "updates/v3_notes_seen"
 
 
 def _v3_auto_enabled():
@@ -35,7 +37,7 @@ def _v3_auto_enabled():
 class _V3Task(QThread):
     completed = Signal(object)
     progress = Signal(int, int)
-
+    phase = Signal(str)
     def __init__(self, version=None, install=None):
         super().__init__(QApplication.instance())
         self.version = version
@@ -46,9 +48,9 @@ class _V3Task(QThread):
 
     def run(self):
         try:
-            result = (v3_update.stage_release(self.version, self.install, progress=self.progress.emit,
-                                             cancelled=self.isInterruptionRequested) if self.version else
-                      check_for_updates(V3_REPOSITORY, __version__))
+            result = v3_update.stage_release(
+                self.version, self.install, progress=self.progress.emit,
+                cancelled=self.isInterruptionRequested, phase=self.phase.emit)
         except (OSError, ValueError, BadZipFile, URLError, HTTPError) as exc:
             result = exc
         except Exception as exc:
@@ -67,53 +69,27 @@ class _V3Task(QThread):
 
 
 class _V3Startup(QObject):
+    """Startup and manual About share the application-owned release controller."""
     def __init__(self, parent):
         super().__init__(QApplication.instance())
         self._window = weakref.ref(parent)
-        self._job = None
         self._popup = None
-        parent.destroyed.connect(self._cancel)
         QTimer.singleShot(1500, self._start)
-
-    @Slot()
-    def _cancel(self):
-        self._window = lambda: None
-        if self._job is None:
-            self.deleteLater()
 
     def _start(self):
         parent = self._window()
         if parent is None or not isValid(parent):
             self.deleteLater()
             return
+        settings = QSettings("MatrixStudio", "MatrixStudio")
         install = v3_update.installed_directory()
-        if install and (install / "update-release-notes.txt").is_file():
+        marker = install / "update-release-notes.txt" if install else None
+        if str(settings.value(V3_NOTES_SEEN_KEY, "")) != __version__ or (marker and marker.is_file()):
             self._popup = AboutDialog(parent, release_mode=True, check_on_open=False)
             self._popup.open()
-        if not _v3_auto_enabled():
-            self.deleteLater()
-            return
-        self._job = _V3Task()
-        self._job.completed.connect(self._checked)
-        self._job.start()
-
-    @Slot(object)
-    def _checked(self, result):
-        self._job = None
-        parent = self._window()
-        if (parent is not None and isValid(parent) and _v3_auto_enabled()
-                and isinstance(result, UpdateResult) and result.newer):
-            if hasattr(parent, "navigation"):
-                parent.navigation.update_button.setText("更新到 " + result.version.lstrip("vV"))
-                parent.navigation.update_button.setToolTip("发现新正式版；点击查看更新内容并一键更新")
-                parent.navigation.update_button.setObjectName("primary")
-                parent.navigation.update_button.style().polish(parent.navigation.update_button)
-            if self._popup is not None and isValid(self._popup):
-                self._popup._v3_checked(result)
-            else:
-                self._popup = AboutDialog(parent, release_mode=True, check_on_open=False)
-                self._popup.open()
-                self._popup._v3_checked(result)
+        if _v3_auto_enabled():
+            v3_release.release_controller().check()
+        # Parent ownership keeps the modeless notes dialog alive until it closes.
         self.deleteLater()
 
 from fontstudio.ui.support import AUTHOR_URL, SPONSOR_IMAGE_KEY, checked_image, SupportImageDialog
@@ -206,6 +182,24 @@ def _show_release(result, parent):
 
 V3_REPOSITORY = "https://github.com/shi-de/MatrixStudio"
 
+class _NotesBrowser(QTextBrowser):
+    """Render Markdown without fetching images or navigating implicit resources."""
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setOpenLinks(False)
+        self.setOpenExternalLinks(False)
+        self.anchorClicked.connect(self._open_link)
+
+    def loadResource(self, resource_type, name):
+        return None
+
+    def _open_link(self, url):
+        # Notes may contain arbitrary Markdown. Only explicit official links open.
+        text = url.toString()
+        if text == V3_REPOSITORY or text.startswith(V3_REPOSITORY + "/"):
+            QDesktopServices.openUrl(url)
+
+
 class AboutDialog(QDialog):
     """AboutDialog(parent=None); configuration is local QSettings only."""
 
@@ -216,6 +210,11 @@ class AboutDialog(QDialog):
         self._v3_check_on_open = check_on_open
         self.setObjectName("aboutDialog")
         self.setWindowTitle(f"关于 MatrixStudio · v{__version__}" if release_mode else "关于 MatrixStudio · v3 预览" if preview_mode else "关于字模工坊")
+        if release_mode:
+            from fontstudio.ui.v3_style import style_sheet
+            self.setStyleSheet(style_sheet())
+            self._build_release()
+            return
         self.setStyleSheet(_STYLE)
         if self.preview_mode:
             self._build_preview()
@@ -305,32 +304,20 @@ class AboutDialog(QDialog):
         self._refresh_controls()
 
     def _build_preview(self):
-        """Compact v3 identity and project links, without legacy settings or updates."""
+        """Keep the unpublished preview separate from both V2 and V3 releases."""
         self.resize(520, 360)
         self.setMaximumSize(620, 560)
         outer = QVBoxLayout(self)
-        if self.release_mode:
-            scroll = QScrollArea()
-            scroll.setWidgetResizable(True)
-            inner = QWidget()
-            scroll.setWidget(inner)
-            outer.addWidget(scroll)
-            layout = QVBoxLayout(inner)
-        else:
-            layout = outer
-        layout.setContentsMargins(22, 22, 22, 22)
-        layout.setSpacing(14)
-        info = self._card(layout, "应用信息")
-        title = _label("MatrixStudio｜点阵工作台" if self.release_mode else "MatrixStudio｜v3 预览版")
+        outer.setContentsMargins(22, 22, 22, 22)
+        outer.setSpacing(14)
+        info = self._card(outer, "应用信息")
+        title = _label("MatrixStudio｜v3 预览版")
         title.setObjectName("aboutTitle")
         info.addWidget(title)
-        info.addWidget(_label(f"版本 {__version__} · 正式版" if self.release_mode else "未发布预览版 · 点阵资源工作台"))
-        info.addWidget(_label("为单色 OLED 制作文字、图标和界面资源，支持逐字调参、点阵编辑、自由布局与嵌入式数组导出。" if self.release_mode else "v3 预览版尚未提供更新检查，也不会自动检查发布版本。"))
-
-        project = self._card(layout, "项目地址")
-        address = _label(V3_REPOSITORY)
-        address.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse | Qt.TextInteractionFlag.TextSelectableByKeyboard)
-        project.addWidget(address)
+        info.addWidget(_label("未发布预览版 · 点阵资源工作台"))
+        info.addWidget(_label("v3 预览版尚未提供更新检查，也不会自动检查发布版本。"))
+        project = self._card(outer, "项目地址")
+        project.addWidget(_label(V3_REPOSITORY))
         row = QHBoxLayout()
         self.github_button = QPushButton("打开 GitHub 仓库")
         self.github_button.setAccessibleName("打开 MatrixStudio GitHub 仓库")
@@ -341,103 +328,181 @@ class AboutDialog(QDialog):
         row.addWidget(self.github_button)
         row.addWidget(self.issues_button)
         project.addLayout(row)
-
         close = QPushButton("关闭")
         close.clicked.connect(self.reject)
         outer.addWidget(close, alignment=Qt.AlignmentFlag.AlignRight)
-        if self.release_mode:
-            self.resize(580, 550)
-            self.setMaximumSize(900, 900)
-            self._v3_job = None
-            self._v3_result = None
-            self._v3_install = v3_update.installed_directory()
-            updates = self._card(layout, "正式版更新")
-            updates.addWidget(_label(f"当前版本：{__version__}"))
-            self.latest_label = _label("最新正式版：尚未检查")
-            updates.addWidget(self.latest_label)
-            self.v3_status = _label("联网后可查询 GitHub Releases 稳定版本。")
-            updates.addWidget(self.v3_status)
-            self.v3_notes = QPlainTextEdit()
-            self.v3_notes.setObjectName("releaseNotes")
-            self.v3_notes.setReadOnly(True)
-            self.v3_notes.setPlaceholderText("发布说明将在检查后显示")
-            self.v3_notes.setMinimumHeight(110)
-            notes_root = self._v3_install or Path(__file__).resolve().parents[3]
-            try:
-                self.v3_notes.setPlainText((notes_root / "RELEASE_NOTES.md").read_text(encoding="utf-8").split("\n---\n", 1)[0])
-            except OSError:
-                pass
-            updates.addWidget(self.v3_notes)
-            self.v3_auto = QCheckBox("启动时自动检查正式版更新")
-            self.v3_auto.setChecked(_v3_auto_enabled())
-            self.v3_auto.toggled.connect(lambda checked: QSettings("MatrixStudio", "MatrixStudio").setValue(V3_AUTOMATIC_KEY, checked))
-            updates.addWidget(self.v3_auto)
-            actions = QHBoxLayout()
-            self.v3_check_button = QPushButton("检查更新")
-            self.v3_check_button.clicked.connect(self._v3_check)
-            self.v3_update_button = QPushButton("一键更新")
-            self.v3_update_button.setEnabled(False)
-            self.v3_update_button.clicked.connect(self._v3_download)
-            actions.addWidget(self.v3_check_button)
-            actions.addWidget(self.v3_update_button)
-            updates.addLayout(actions)
-            if not self._v3_install:
-                self.v3_status.setText("源码运行无法自动替换：请从 GitHub Releases 下载 Windows 安装包。")
-            else:
-                marker = self._v3_install / "update-release-notes.txt"
-                if marker.is_file():
-                    try:
-                        self.v3_notes.setPlainText(marker.read_text(encoding="utf-8")[:65536])
-                        self.v3_status.setText("更新完成；以下是新版本的发布说明。")
-                        marker.unlink()
-                    except OSError:
-                        pass
-            if self._v3_check_on_open:
-                self._v3_check()
+
+    def _build_release(self):
+        self.setObjectName("v3AboutDialog")
+        self.resize(760, 530)
+        self._v3_job = None
+        self._v3_result = None
+        self._v3_install = v3_update.installed_directory()
+        self._release_controller = v3_release.release_controller()
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(18, 16, 18, 16)
+        outer.setSpacing(9)
+        header = QHBoxLayout()
+        from fontstudio.ui.v3_icons import app_icon
+        icon = app_icon()
+        self.setWindowIcon(icon)
+        logo = QLabel()
+        logo.setObjectName("aboutLogo")
+        logo.setPixmap(icon.pixmap(42, 42))
+        logo.setAccessibleName("MatrixStudio 应用图标")
+        header.addWidget(logo)
+        title = _label("MatrixStudio · 点阵工作台")
+        title.setObjectName("aboutTitle")
+        title.setProperty("role", "pageTitle")
+        title_font = title.font()
+        title_font.setPointSizeF(title_font.pointSizeF() * 1.3)
+        title_font.setBold(True)
+        title.setFont(title_font)
+        header.addWidget(title, 1)
+        self.github_button = QPushButton("项目仓库")
+        self.github_button.clicked.connect(self._open_repository)
+        self.issues_button = QPushButton("问题反馈")
+        self.issues_button.clicked.connect(self._open_issues)
+        header.addWidget(self.github_button)
+        header.addWidget(self.issues_button)
+        outer.addLayout(header)
+        versions = QHBoxLayout()
+        self.current_label = _label(f"当前版本  {__version__}")
+        self.latest_label = _label("最新正式版  尚未成功查询")
+        versions.addWidget(self.current_label)
+        versions.addWidget(self.latest_label, 1)
+        outer.addLayout(versions)
+        self.v3_status = _label("")
+        self.v3_status.setObjectName("localStatus")
+        self.v3_status.setAccessibleName("更新查询状态")
+        outer.addWidget(self.v3_status)
+        self.v3_success_time = _label("最近成功查询：尚未成功查询")
+        self.v3_success_time.setObjectName("hint")
+        outer.addWidget(self.v3_success_time)
+        self.v3_notes_tabs = QTabWidget()
+        self.v3_current_notes = _NotesBrowser()
+        self.v3_current_notes.setObjectName("currentReleaseNotes")
+        self.v3_current_notes.setMarkdown(v3_release.current_release_notes(self._v3_install))
+        self.v3_notes = _NotesBrowser()
+        self.v3_notes.setObjectName("releaseNotes")
+        self.v3_notes.setMarkdown("尚未成功查询最新正式版。当前版本说明可离线查看。")
+        self.v3_notes_tabs.addTab(self.v3_current_notes, "当前版本说明 · 离线可看")
+        self.v3_notes_tabs.addTab(self.v3_notes, "最新正式版说明")
+        outer.addWidget(self.v3_notes_tabs, 1)
+        self.v3_auto = QCheckBox("启动时自动检查正式版更新")
+        self.v3_auto.setChecked(_v3_auto_enabled())
+        self.v3_auto.toggled.connect(lambda checked: QSettings("MatrixStudio", "MatrixStudio").setValue(V3_AUTOMATIC_KEY, checked))
+        outer.addWidget(self.v3_auto)
+        self.v3_install_hint = _label("下载完整包并校验 SHA256，保存项目后退出安装；旧目录保留供回滚。" if self._v3_install else "源码运行：请从官方发布页下载 Windows 完整包。")
+        self.v3_install_hint.setObjectName("hint")
+        outer.addWidget(self.v3_install_hint)
+        actions = QHBoxLayout()
+        self.v3_check_button = QPushButton("检查更新")
+        self.v3_check_button.clicked.connect(self._v3_check)
+        self.v3_update_button = QPushButton("下载并更新")
+        self.v3_update_button.setObjectName("primary")
+        self.v3_update_button.setEnabled(False)
+        self.v3_update_button.clicked.connect(self._v3_download)
+        self.v3_release_button = QPushButton("官方发布页")
+        self.v3_release_button.clicked.connect(self._v3_open_release)
+        close = QPushButton("关闭")
+        close.clicked.connect(self.reject)
+        actions.addWidget(self.v3_check_button)
+        actions.addWidget(self.v3_update_button)
+        actions.addWidget(self.v3_release_button)
+        actions.addStretch()
+        actions.addWidget(close)
+        outer.addLayout(actions)
+        self._release_controller.changed.connect(self._v3_checked)
+        self._v3_checked(self._release_controller.state)
+        if self._v3_install:
+            marker = self._v3_install / "update-release-notes.txt"
+            if marker.is_file():
+                try:
+                    notes = v3_release.update_release_notes(self._v3_install)
+                    if notes:
+                        self.v3_current_notes.setMarkdown(notes)
+                    marker.unlink()
+                except OSError:
+                    pass
+        settings = QSettings("MatrixStudio", "MatrixStudio")
+        first_view = str(settings.value(V3_NOTES_SEEN_KEY, "")) != __version__
+        settings.setValue(V3_NOTES_SEEN_KEY, __version__)
+        settings.sync()
+        if not first_view and self._v3_result and self._v3_result.newer:
+            self.v3_notes_tabs.setCurrentIndex(1)
+        if self._v3_check_on_open:
+            # Opening About reuses the normal interval; its button is a manual retry.
+            self._release_controller.check()
+
+    def _v3_open_release(self):
+        url = self._v3_result.release_url if self._v3_result else v3_release.LATEST_URL
+        QDesktopServices.openUrl(QUrl(url))
 
     def _v3_check(self):
-        if self._v3_job:
-            return
-        self.v3_check_button.setEnabled(False)
-        self.v3_update_button.setEnabled(False)
-        self.v3_status.setText("正在查询 GitHub Releases 稳定版…")
-        self._v3_job = _V3Task()
-        self._v3_job.completed.connect(self._v3_checked)
-        self._v3_job.start()
+        self._release_controller.check(manual=True)
 
     @Slot(object)
     def _v3_checked(self, result):
-        self._v3_job = None
-        self.v3_check_button.setEnabled(True)
-        if not isinstance(result, UpdateResult):
-            self.v3_status.setText("网络检查失败，请联网后重试。")
+        if not isinstance(result, (v3_release.ReleaseState, UpdateResult)):
             return
-        self._v3_result = result
-        self.latest_label.setText("最新正式版：" + (result.version or "暂无有效版本"))
+        # UpdateResult acceptance keeps existing callers compatible; V3 queries use ReleaseState.
         if result.version:
-            self.v3_notes.setPlainText(result.notes)
-        self.v3_status.setText(result.message)
-        if result.newer:
-            if self._v3_install:
-                self.v3_update_button.setEnabled(True)
+            self._v3_result = result
+            self.latest_label.setText("最新正式版  " + result.version)
+            if getattr(self, "_v3_notes_markdown", None) != result.notes:
+                self.v3_notes.setMarkdown(result.notes)
+                self._v3_notes_markdown = result.notes
+        if self._v3_job is None:
+            self.v3_status.setText(result.message)
+        checking = result.status == "checking"
+        downloading = self._v3_job is not None
+        self.v3_check_button.setEnabled(not checking and not downloading)
+        available = bool(self._v3_result and self._v3_result.newer and self._v3_install)
+        if isinstance(self._v3_result, v3_release.ReleaseState):
+            available = available and self._v3_result.release.installable
+        self.v3_update_button.setEnabled(available and not checking and not downloading)
+        if isinstance(result, v3_release.ReleaseState):
+            if result.last_success:
+                when = datetime.fromtimestamp(result.last_success).strftime("%Y-%m-%d %H:%M")
+                suffix = " · 保留上次成功结果" if result.status in {"offline", "timeout", "rate_limited", "service_error", "denied"} else ""
+                self.v3_success_time.setText("最近成功查询：" + when + suffix)
             else:
-                self.v3_status.setText("发现新版本。源码运行请从 GitHub Releases 下载 " + v3_update.archive_name(result.version))
+                self.v3_success_time.setText("最近成功查询：尚未成功查询")
+            self.v3_check_button.setToolTip("成功后自动检查间隔 6 小时；手动检查至少间隔 60 秒。失败会退避，限流遵守服务端重试时间。")
+            if result.next_check > self._release_controller.service.clock() and result.status != "checking":
+                retry = datetime.fromtimestamp(result.next_check).strftime("%m-%d %H:%M")
+                self.v3_success_time.setText(self.v3_success_time.text() + " · 自动重查不早于 " + retry)
+            if result.release and not result.release.installable:
+                self.v3_install_hint.setText("此发布未提供匹配的完整包与 SHA256 文件，请查看官方发布页。")
 
     def _v3_download(self):
         if self._v3_job or not self._v3_result or not self._v3_result.newer or not self._v3_install:
             return
+        if isinstance(self._v3_result, v3_release.ReleaseState) and not self._v3_result.release.installable:
+            return
+        self._v3_download_result = self._v3_result
         self.v3_check_button.setEnabled(False)
         self.v3_update_button.setEnabled(False)
         self.v3_status.setText("正在下载、校验 SHA256 并准备更新，请稍候…")
         self._v3_job = _V3Task(self._v3_result.version, self._v3_install)
         self._v3_job.completed.connect(self._v3_prepared)
         self._v3_job.progress.connect(self._v3_progress)
+        self._v3_job.phase.connect(self._v3_phase)
         self._v3_job.start()
 
     @Slot(int, int)
     def _v3_progress(self, received, total):
         detail = f"{received * 100 // total}%" if total else f"{received // 1024} KB"
         self.v3_status.setText(f"正在下载更新… {detail}")
+
+    @Slot(str)
+    def _v3_phase(self, phase):
+        self.v3_status.setText({
+            "downloading": "正在下载更新…",
+            "verifying": "正在校验 SHA256…",
+            "extracting": "校验通过，正在安全解压…",
+        }.get(phase, "正在准备更新…"))
 
     @Slot(object)
     def _v3_prepared(self, staging):
@@ -461,8 +526,10 @@ class AboutDialog(QDialog):
             return
         owner._save_window_preferences()
         try:
+            result = getattr(self, "_v3_download_result", self._v3_result)
             (staging / "prepared" / "update-release-notes.txt").write_text(
-                self._v3_result.notes[:65536], encoding="utf-8")
+                json.dumps({"version": result.version, "notes": result.notes[:65536]}, ensure_ascii=False),
+                encoding="utf-8")
             backup = v3_update.schedule_replace(staging, self._v3_install)
         except (OSError, ValueError, RuntimeError) as exc:
             shutil.rmtree(staging)
@@ -636,7 +703,8 @@ def check_updates_on_startup(parent, *, release_mode=False):
         return None
     if release_mode:
         install = v3_update.installed_directory()
-        if not _v3_auto_enabled() and not (install and (install / "update-release-notes.txt").is_file()):
+        seen = str(QSettings("MatrixStudio", "MatrixStudio").value(V3_NOTES_SEEN_KEY, "")) == __version__
+        if seen and not _v3_auto_enabled() and not (install and (install / "update-release-notes.txt").is_file()):
             return None
         return _V3Startup(parent)
     if not load_config().can_check_automatically:

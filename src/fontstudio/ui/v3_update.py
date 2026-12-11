@@ -133,7 +133,7 @@ def installed_directory() -> Path | None:
     return executable.parent if executable.name.casefold() == "matrixstudio.exe" else None
 
 
-def stage_release(tag: str, install: Path, *, opener=None, progress=None, cancelled=None) -> Path:
+def stage_release(tag: str, install: Path, *, opener=None, progress=None, cancelled=None, phase=None) -> Path:
     """Download and validate in a fresh sibling directory; never modify the installation."""
     install = install.resolve(strict=True)
     if not (install / "MatrixStudio.exe").is_file():
@@ -144,10 +144,18 @@ def stage_release(tag: str, install: Path, *, opener=None, progress=None, cancel
     try:
         archive = staging / name
         sums = staging / "SHA256SUMS.txt"
+        if phase:
+            phase("downloading")
         _fetch(asset_url(tag, name), archive, MAX_ARCHIVE, opener, progress, cancelled)
         _fetch(asset_url(tag, "SHA256SUMS.txt"), sums, MAX_SUMS, opener, cancelled=cancelled)
+        if phase:
+            phase("verifying")
         if _hash(archive) != _expected_sum(sums.read_text(encoding="utf-8-sig"), name):
             raise ValueError("SHA256 校验失败，当前安装未修改。")
+        if cancelled and cancelled():
+            raise InterruptedError("更新校验已取消。")
+        if phase:
+            phase("extracting")
         prepared = staging / "prepared"
         prepared.mkdir()
         _extract(archive, prepared, cancelled)
@@ -174,9 +182,15 @@ try {
         Move-Item -LiteralPath $Staged -Destination $Install -ErrorAction Stop
         Start-Process -FilePath (Join-Path $Install 'MatrixStudio.exe') -WorkingDirectory $Install -ErrorAction Stop
     } catch {
+        $replacementError = $_.Exception.Message
         if (Test-Path -LiteralPath $Install) { Move-Item -LiteralPath $Install -Destination $Staged -ErrorAction Stop }
         Move-Item -LiteralPath $Backup -Destination $Install -ErrorAction Stop
-        throw
+        try {
+            Start-Process -FilePath (Join-Path $Install 'MatrixStudio.exe') -WorkingDirectory $Install -ErrorAction Stop
+        } catch {
+            $replacementError += ('; Rollback restart failed: ' + $_.Exception.Message)
+        }
+        throw $replacementError
     }
 } catch {
     $message = $_.Exception.Message

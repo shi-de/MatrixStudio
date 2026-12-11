@@ -2,8 +2,8 @@
 from copy import deepcopy
 
 from PySide6.QtCore import Qt, Signal, QSize, QPointF
-from PySide6.QtGui import QColor, QIcon, QKeySequence, QPainter, QPen, QPixmap, QPolygonF
-from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QGridLayout,
+from PySide6.QtGui import QColor, QIcon, QIconEngine, QKeySequence, QPainter, QPen, QPixmap, QPolygonF, QPalette
+from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QGridLayout,
                                QHBoxLayout, QLabel, QToolButton, QVBoxLayout, QWidget)
 from .canvas import PixelCanvas
 
@@ -17,13 +17,17 @@ TRANSFORMS = (("反色", "invert"), ("水平镜像", "mirror_x"), ("垂直镜像
               ("上移", "up"), ("下移", "down"), ("清空", "clear"))
 
 
-def tool_icon(name):
+def _tool_pixmap(name, mode=QIcon.Mode.Normal):
     """Small code-native vector icons, no platform font or extra asset dependency."""
     pixmap = QPixmap(24, 24)
     pixmap.fill(Qt.GlobalColor.transparent)
     p = QPainter(pixmap)
+    group = QPalette.ColorGroup.Disabled if mode == QIcon.Mode.Disabled else QPalette.ColorGroup.Active
+    manager = getattr(QApplication.instance(), "_v3_theme_manager", None)
+    ink = (QColor(manager.tokens["disabled_text" if mode == QIcon.Mode.Disabled else "text"]) if manager else
+           QApplication.palette().color(group, QPalette.ColorRole.WindowText))
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    p.setPen(QPen(QColor("#24483d"), 1.8, Qt.PenStyle.SolidLine,
+    p.setPen(QPen(ink, 1.8, Qt.PenStyle.SolidLine,
                   Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
     if name == "brush":
         p.drawPolygon(QPolygonF([QPointF(5, 15), QPointF(15, 5), QPointF(19, 9), QPointF(9, 19), QPointF(4, 20)]))
@@ -33,7 +37,7 @@ def tool_icon(name):
         p.drawLine(8, 10, 15, 17)
         p.drawLine(10, 20, 21, 20)
     elif name == "select":
-        p.setPen(QPen(QColor("#24483d"), 1.8, Qt.PenStyle.DashLine))
+        p.setPen(QPen(ink, 1.8, Qt.PenStyle.DashLine))
         p.drawRect(4, 4, 16, 16)
     elif name == "rectangle":
         p.drawRect(4, 6, 16, 13)
@@ -45,7 +49,7 @@ def tool_icon(name):
         p.drawPolygon(QPolygonF([QPointF(4, 12), QPointF(11, 5), QPointF(18, 12), QPointF(11, 19)]))
         p.drawLine(4, 12, 18, 12)
         p.drawLine(9, 3, 14, 8)
-        p.setBrush(QColor("#24483d"))
+        p.setBrush(ink)
         p.drawEllipse(18, 16, 3, 5)
     elif name in ("pan", "position"):
         p.drawLine(12, 3, 12, 21)
@@ -66,13 +70,13 @@ def tool_icon(name):
         p.drawLine(-8, 0, 8, 0)
         p.drawLine(3, -5, 8, 0); p.drawLine(3, 5, 8, 0)
     elif name == "invert":
-        p.setBrush(QColor("#24483d")); p.drawPie(4, 4, 16, 16, 90*16, 180*16)
+        p.setBrush(ink); p.drawPie(4, 4, 16, 16, 90*16, 180*16)
     elif name in ("mirror_x", "mirror_y"):
         if name == "mirror_y":
             p.translate(24, 0); p.rotate(90)
-        p.setPen(QPen(QColor("#24483d"), 1.4, Qt.PenStyle.DashLine))
+        p.setPen(QPen(ink, 1.4, Qt.PenStyle.DashLine))
         p.drawLine(12, 2, 12, 22)
-        p.setPen(QPen(QColor("#24483d"), 1.8))
+        p.setPen(QPen(ink, 1.8))
         p.drawPolyline(QPolygonF([QPointF(8, 5), QPointF(3, 18), QPointF(8, 18), QPointF(8, 5)]))
         p.drawPolyline(QPolygonF([QPointF(16, 5), QPointF(21, 18), QPointF(16, 18), QPointF(16, 5)]))
     elif name == "rotate":
@@ -82,7 +86,27 @@ def tool_icon(name):
         p.drawRect(7, 7, 11, 14); p.drawLine(5, 6, 20, 6)
         p.drawLine(10, 3, 15, 3); p.drawLine(11, 10, 11, 18); p.drawLine(14, 10, 14, 18)
     p.end()
-    return QIcon(pixmap)
+    return pixmap
+
+
+class _ToolIcon(QIconEngine):
+    def __init__(self, name):
+        super().__init__()
+        self.name = name
+
+    def clone(self):
+        return _ToolIcon(self.name)
+
+    def paint(self, painter, rect, mode, state):
+        painter.drawPixmap(rect, _tool_pixmap(self.name, mode))
+
+    def pixmap(self, size, mode, state):
+        return _tool_pixmap(self.name, mode).scaled(size, Qt.AspectRatioMode.KeepAspectRatio,
+                                                  Qt.TransformationMode.SmoothTransformation)
+
+
+def tool_icon(name):
+    return QIcon(_ToolIcon(name))
 
 
 def icon_button(title, name, callback, *, checkable=False):
