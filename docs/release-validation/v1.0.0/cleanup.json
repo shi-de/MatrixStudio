@@ -1,0 +1,50 @@
+{
+  "gate": {
+    "passed": true,
+    "tag": "v1.0.0",
+    "url": "https://github.com/shi-de/MatrixStudio/releases/tag/v1.0.0",
+    "release_id": 478513367,
+    "sha256": "6e186575b484cfb720e22883782423a8d15b1e089c5cae2ae3c369a3228546e2",
+    "bytes": 52227709,
+    "assets": [
+      {
+        "name": "MatrixStudio-1.0.0-win64.zip",
+        "size": 52227709,
+        "digest": "sha256:6e186575b484cfb720e22883782423a8d15b1e089c5cae2ae3c369a3228546e2",
+        "browser_download_url": "https://github.com/shi-de/MatrixStudio/releases/download/v1.0.0/MatrixStudio-1.0.0-win64.zip"
+      },
+      {
+        "name": "SHA256SUMS.txt",
+        "size": 96,
+        "digest": "sha256:511fedc395c615a017adc20fc7a3b173f47f7805a7d7b7e67335c08e536cd977",
+        "browser_download_url": "https://github.com/shi-de/MatrixStudio/releases/download/v1.0.0/SHA256SUMS.txt"
+      }
+    ],
+    "latest_api": "https://api.github.com/repos/shi-de/MatrixStudio/releases/latest",
+    "commit": "b9d035109b0e551bd2aea88af99ee8ddbb052a56"
+  },
+  "rollback_kept": {
+    "name": "matrixstudio-3_0_2-verified",
+    "version": "3.0.2",
+    "sha256": "cecdbbb0b8191051c70ecfe485f691a65427765b4d466bf0a7ca8b0c55513d9a",
+    "files": 306
+  },
+  "release_kept": {
+    "name": "matrixstudio-1_0_0-ui-final-r2",
+    "version": "1.0.0",
+    "sha256": "6e186575b484cfb720e22883782423a8d15b1e089c5cae2ae3c369a3228546e2",
+    "files": 312
+  },
+  "removed_local": [
+    "matrixstudio-3_0_1-final",
+    "matrixstudio-1_0_0-final",
+    "matrixstudio-1_0_0-ui-final"
+  ],
+  "preserved": [
+    "dist/acceptance-060 (V2 package)",
+    "V2 compatibility source",
+    "all unrelated untracked files and user projects"
+  ],
+  "preview_root_empty": true,
+  "passed": true
+}

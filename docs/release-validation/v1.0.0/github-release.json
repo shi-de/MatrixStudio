@@ -1,0 +1,24 @@
+﻿{
+    "passed":  true,
+    "tag":  "v1.0.0",
+    "url":  "https://github.com/shi-de/MatrixStudio/releases/tag/v1.0.0",
+    "release_id":  478513367,
+    "sha256":  "6e186575b484cfb720e22883782423a8d15b1e089c5cae2ae3c369a3228546e2",
+    "bytes":  52227709,
+    "assets":  [
+                   {
+                       "name":  "MatrixStudio-1.0.0-win64.zip",
+                       "size":  52227709,
+                       "digest":  "sha256:6e186575b484cfb720e22883782423a8d15b1e089c5cae2ae3c369a3228546e2",
+                       "browser_download_url":  "https://github.com/shi-de/MatrixStudio/releases/download/v1.0.0/MatrixStudio-1.0.0-win64.zip"
+                   },
+                   {
+                       "name":  "SHA256SUMS.txt",
+                       "size":  96,
+                       "digest":  "sha256:511fedc395c615a017adc20fc7a3b173f47f7805a7d7b7e67335c08e536cd977",
+                       "browser_download_url":  "https://github.com/shi-de/MatrixStudio/releases/download/v1.0.0/SHA256SUMS.txt"
+                   }
+               ],
+    "latest_api":  "https://api.github.com/repos/shi-de/MatrixStudio/releases/latest",
+    "commit":  "b9d035109b0e551bd2aea88af99ee8ddbb052a56"
+}

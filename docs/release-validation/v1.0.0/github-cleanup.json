@@ -1,0 +1,22 @@
+﻿{
+    "passed":  true,
+    "removed_releases":  [
+                             "v3.0.0",
+                             "v3.0.1",
+                             "v3.0.2"
+                         ],
+    "removed_remote_tags":  [
+                                "v3.0.0",
+                                "v3.0.1",
+                                "v3.0.2"
+                            ],
+    "releases_remaining":  [
+                               "v1.0.0"
+                           ],
+    "remote_tag_refs":  [
+                            "f9897e68dbf507786af0cd25ad5e175aa1944abe\trefs/tags/v1.0.0",
+                            "b9d035109b0e551bd2aea88af99ee8ddbb052a56\trefs/tags/v1.0.0^{}"
+                        ],
+    "gate":  "github-release.json verified before removal",
+    "local_git_tags_preserved":  true
+}
