@@ -56,7 +56,7 @@ class Response(io.BytesIO):
         return self.url
 
 
-def payload(tag="v1.0.2", **overrides):
+def payload(tag="v1.0.3", **overrides):
     data = {"draft": False, "prerelease": False, "tag_name": tag,
             "html_url": release.REPOSITORY + "/releases/tag/" + tag,
             "body": "# 更新\n\n- **新功能**\n- 修复问题",
@@ -89,10 +89,10 @@ class Fetch:
 
 def service(fetch, store=None, clock=None, **kwargs):
     return release.ReleaseService(store if store is not None else Store(), opener=fetch,
-                                  clock=clock or Clock(), current_version="1.0.1", **kwargs)
+                                  clock=clock or Clock(), current_version="1.0.2", **kwargs)
 
 
-def website(tag="v1.0.2", *, links=None, badge=""):
+def website(tag="v1.0.3", *, links=None, badge=""):
     url = release.REPOSITORY + "/releases/tag/" + tag
     html = ('<span class="Label">' + badge + '</span><div class="markdown-body tmp-my-3">'
             '<h2>本次更新</h2><p>新增<strong>点阵编辑</strong></p><ul><li>修复显示</li></ul></div>')
@@ -110,7 +110,7 @@ def test_success_newer_persists_version_time_and_throttles():
     state = checker.check()
     assert state.status == "newer" and state.newer and state.release.installable
     assert state.last_success == clock.now and state.etag == '"release-2"'
-    assert checker.check().from_cache and checker.check(manual=True).version == "v1.0.2"
+    assert checker.check().from_cache and checker.check(manual=True).version == "v1.0.3"
     restored = service(Fetch(), store, clock)
     assert restored.state.from_cache and restored.state.last_success == state.last_success
     assert restored.state.release == state.release
@@ -202,7 +202,7 @@ def test_api_limit_uses_official_website_and_caches_api_reset():
     assert state.status == "newer" and state.source == "website"
     assert state.release.installable and "点阵编辑" in state.notes and "## 本次更新" in state.notes
     assert state.api_retry_at == reset
-    assert checker.check().version == "v1.0.2" and len(fetch.requests) == 3
+    assert checker.check().version == "v1.0.3" and len(fetch.requests) == 3
     restored = service(fetch, store, clock)
     clock.advance(release.SUCCESS_INTERVAL)
     state = restored.check()
@@ -344,7 +344,7 @@ def test_ui_cache_offline_markdown_and_small_window(app, monkeypatch):
     dialog.support_button.click()
     assert opened == [dialog]
     assert dialog.width() <= 850 and dialog.height() <= 560
-    assert "v1.0.2" in dialog.latest_label.text()
+    assert "v1.0.3" in dialog.latest_label.text()
     assert "新功能" in dialog.v3_notes.toPlainText() and "**" not in dialog.v3_notes.toPlainText()
     assert __version__ in dialog.v3_current_notes.toPlainText()
     assert dialog.v3_notes_tabs.currentIndex() == 0
@@ -355,7 +355,7 @@ def test_ui_cache_offline_markdown_and_small_window(app, monkeypatch):
     failed = controller.state
     assert "网络" in dialog.v3_status.text()
     assert "保留上次成功" in dialog.v3_success_time.text()
-    assert "v1.0.2" in dialog.latest_label.text()
+    assert "v1.0.3" in dialog.latest_label.text()
     assert failed.last_success == state.last_success
     assert not dialog.v3_update_button.isEnabled()
     assert dialog.v3_check_button.geometry().bottom() < dialog.height()
@@ -438,7 +438,7 @@ def test_retired_website_fallback_is_not_accepted(tag):
     assert len(fetch.requests) == 2  # Rejected before requesting retired assets.
 
 
-@pytest.mark.parametrize("tag", ["v1.0.2", "v2.0.0", "v3.0.3", "v4.0.0"])
+@pytest.mark.parametrize("tag", ["v1.0.3", "v2.0.0", "v3.0.3", "v4.0.0"])
 def test_retirement_is_not_a_major_version_ceiling(tag):
     state = service(Fetch(Response(payload(tag)))).check()
     assert state.newer and state.version == tag and state.release.installable

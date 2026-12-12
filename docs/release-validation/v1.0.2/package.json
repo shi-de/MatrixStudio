@@ -1,0 +1,14 @@
+{
+  "kind": "matrixstudio-package-validation",
+  "passed": true,
+  "directory": "dist/releases/matrixstudio-1_0_2-autoupdate-fix",
+  "archive": "MatrixStudio-1.0.2-win64.zip",
+  "bytes": 52228692,
+  "sha256": "22b5d0aafda0b249758882ca5c2a1cd9a7bb2d5accaced16dfad008128d99785",
+  "zip_test": "passed",
+  "file_count": 314,
+  "top_level": ["MatrixStudio"],
+  "required_files": ["MatrixStudio.exe", "_internal", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "licenses", "RELEASE_NOTES.md", "LEGACY_MIGRATION.md", "SHA256SUMS.txt"],
+  "required_files_missing": [],
+  "outer_sha256_manifest_matches": true
+}

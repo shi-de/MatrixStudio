@@ -1,0 +1,25 @@
+{
+  "kind": "matrixstudio-v1.0.2-test-validation",
+  "passed": true,
+  "targeted": {
+    "files": ["test_v3_update.py", "test_v3_release.py", "test_about.py"],
+    "passed": 99,
+    "failed": 0
+  },
+  "release_regression": {
+    "files": 29,
+    "additional_files": ["test_about.py", "test_updates.py", "test_support_ui.py"],
+    "passed": 1254,
+    "failed": 0,
+    "execution": "three batches after one aggregate run exceeded the 15-minute command limit"
+  },
+  "known_unrelated_baseline": {
+    "test": "tests/test_ui.py::test_effect_navigation_and_single_about_entry",
+    "result": "failed",
+    "reason": "V2 effects navigation focus assertion: tolerance slider does not have focus",
+    "source_modified": false,
+    "failure_reproduced": true
+  },
+  "py_compile": "passed",
+  "git_diff_check": "passed"
+}

@@ -42,19 +42,22 @@ class _V3Task(QThread):
         super().__init__(QApplication.instance())
         self.version = version
         self.install = install
+        self.current_phase = 'starting'
         _jobs.add(self)
         self.finished.connect(self._dispose)
         QApplication.instance().aboutToQuit.connect(self._wait_on_exit)
+
+    def _set_phase(self, phase):
+        self.current_phase = phase
+        self.phase.emit(phase)
 
     def run(self):
         try:
             result = v3_update.stage_release(
                 self.version, self.install, progress=self.progress.emit,
-                cancelled=self.isInterruptionRequested, phase=self.phase.emit)
-        except (OSError, ValueError, BadZipFile, URLError, HTTPError) as exc:
-            result = exc
+                cancelled=self.isInterruptionRequested, phase=self._set_phase)
         except Exception as exc:
-            result = exc
+            result = v3_update.UpdateFailure(type(exc).__name__, str(exc), self.current_phase)
         self.completed.emit(result)
 
     @Slot()
@@ -503,12 +506,12 @@ class AboutDialog(QDialog):
         detail = f"{received * 100 // total}%" if total else f"{received // 1024} KB"
         self.v3_status.setText(f"正在下载更新… {detail}")
 
-    @Slot(str)
     def _v3_phase(self, phase):
         self.v3_status.setText({
             "downloading": "正在下载更新…",
             "verifying": "正在校验 SHA256…",
             "extracting": "校验通过，正在安全解压…",
+            "retrying": "网络暂时中断，正在自动重试下载…",
         }.get(phase, "正在准备更新…"))
 
     @Slot(object)
@@ -516,8 +519,9 @@ class AboutDialog(QDialog):
         self._v3_job = None
         self.v3_check_button.setEnabled(True)
         if not isinstance(staging, Path):
-            self.v3_status.setText("更新准备失败；原安装未修改。请联网重试或从发布页手动下载。")
-            self.v3_update_button.setEnabled(True)
+            detail = v3_update.failure_details(staging)
+            self.v3_status.setText(f"更新准备失败；原安装未修改。{detail}。请检查网络或空间后重试；也可手动下载完整包。")
+            self.v3_update_button.setEnabled(bool(self._v3_result and self._v3_result.newer))
             return
         answer = QMessageBox.question(self, "准备完成", "安装包已通过 SHA256 校验。保存当前项目后退出并安装更新？旧版本将保留在同级回滚目录。")
         if answer != QMessageBox.StandardButton.Yes:

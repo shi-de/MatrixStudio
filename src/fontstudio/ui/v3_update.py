@@ -2,15 +2,19 @@
 from __future__ import annotations
 
 import hashlib
+import http.client
 import os
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 import re
+import ssl
 import stat
 import subprocess
 import sys
+import time
 import uuid
 import zipfile
-import time
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -21,6 +25,44 @@ MAX_ARCHIVE = 1024 * 1024 * 1024
 MAX_UNPACKED = 2 * 1024 * 1024 * 1024
 MAX_FILES = 20000
 MAX_SUMS = 256 * 1024
+
+FETCH_ATTEMPTS = 3
+FETCH_BACKOFF = (0.5, 1.5)
+
+
+@dataclass(frozen=True)
+class UpdateFailure:
+    error_type: str
+    message: str
+    phase: str
+
+
+def _transient_fetch_error(exc):
+    if isinstance(exc, HTTPError):
+        return exc.code in {408, 425, 429, 500, 502, 503, 504}
+    if isinstance(exc, URLError):
+        return _transient_fetch_error(exc.reason) if isinstance(exc.reason, BaseException) else False
+    if isinstance(exc, http.client.HTTPException):
+        return True
+    return isinstance(exc, (TimeoutError, ConnectionError, ssl.SSLError))
+
+
+def failure_details(failure):
+    if isinstance(failure, UpdateFailure):
+        phase = failure.phase
+        error_type, message = failure.error_type, failure.message
+    elif isinstance(failure, BaseException):
+        phase, error_type, message = 'unknown', type(failure).__name__, str(failure)
+    else:
+        return '无法取得更新错误详情。'
+    labels = {'downloading': '下载', 'verifying': '校验', 'extracting': '解压',
+              'starting': '启动准备', 'unknown': '未知阶段'}
+    message = re.sub(r"https?://\S+", "[下载地址已隐藏]", str(message))
+    message = re.sub(r"[?&](?:sig|jwt|token|se|ske|skt|skoid|sktid)=[^ ]+", "[参数已隐藏]", message, flags=re.IGNORECASE)
+    message = ' '.join(message.split())
+    if len(message) > 240:
+        message = message[:237] + '…'
+    return f"阶段：{labels.get(phase, phase)}；错误：{error_type}：{message or '未提供详情'}"
 
 
 class _ReleaseRedirect(HTTPRedirectHandler):
@@ -50,29 +92,44 @@ def archive_name(tag: str) -> str:
     return f"MatrixStudio-{version}-win64.zip"
 
 
-def _fetch(url: str, target: Path, limit: int, opener=None, progress=None, cancelled=None) -> None:
+def _fetch(url: str, target: Path, limit: int, opener=None, progress=None, cancelled=None, phase=None) -> None:
     started = time.monotonic()
     fetch = opener or build_opener(_ReleaseRedirect()).open
     request = Request(url, headers={"User-Agent": "MatrixStudio-Updater/3", "Accept": "application/octet-stream"})
-    with fetch(request, timeout=8) as response, target.open("wb") as output:
-        total = int(response.headers.get("Content-Length", 0))
-        size = 0
-        while True:
-            if cancelled and cancelled():
-                raise InterruptedError("更新下载已取消。")
-            if time.monotonic() - started > 600:
-                raise TimeoutError("更新下载超时，请重试。")
-            block = response.read(1024 * 1024)
-            if not block:
-                break
-            size += len(block)
-            if size > limit:
-                raise ValueError("下载文件超过大小限制。")
-            output.write(block)
-            if progress:
-                progress(size, total)
-    if size == 0:
-        raise ValueError("下载文件为空。")
+    for attempt in range(FETCH_ATTEMPTS):
+        try:
+            with fetch(request, timeout=8) as response, target.open("wb") as output:
+                total = int(response.headers.get("Content-Length", 0))
+                size = 0
+                while True:
+                    if cancelled and cancelled():
+                        raise InterruptedError("更新下载已取消。")
+                    if time.monotonic() - started > 600:
+                        raise TimeoutError("更新下载超时，请重试。")
+                    block = response.read(1024 * 1024)
+                    if not block:
+                        break
+                    size += len(block)
+                    if size > limit:
+                        raise ValueError("下载文件超过大小限制。")
+                    output.write(block)
+                    if progress:
+                        progress(size, total)
+            if total and size != total:
+                raise http.client.IncompleteRead(b"", total - size)
+            if size == 0:
+                raise ValueError("下载文件为空。")
+            return
+        except Exception as exc:
+            target.unlink(missing_ok=True)
+            if (attempt + 1 >= FETCH_ATTEMPTS or not _transient_fetch_error(exc)
+                    or isinstance(exc, (InterruptedError, TimeoutError)) and time.monotonic() - started > 600):
+                raise
+            if phase:
+                phase("retrying")
+            time.sleep(FETCH_BACKOFF[attempt])
+            if phase:
+                phase("downloading")
 
 
 def _expected_sum(text: str, name: str) -> str:
@@ -146,8 +203,8 @@ def stage_release(tag: str, install: Path, *, opener=None, progress=None, cancel
         sums = staging / "SHA256SUMS.txt"
         if phase:
             phase("downloading")
-        _fetch(asset_url(tag, name), archive, MAX_ARCHIVE, opener, progress, cancelled)
-        _fetch(asset_url(tag, "SHA256SUMS.txt"), sums, MAX_SUMS, opener, cancelled=cancelled)
+        _fetch(asset_url(tag, name), archive, MAX_ARCHIVE, opener, progress, cancelled, phase)
+        _fetch(asset_url(tag, "SHA256SUMS.txt"), sums, MAX_SUMS, opener, cancelled=cancelled, phase=phase)
         if phase:
             phase("verifying")
         if _hash(archive) != _expected_sum(sums.read_text(encoding="utf-8-sig"), name):

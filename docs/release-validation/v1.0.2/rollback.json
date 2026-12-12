@@ -1,0 +1,16 @@
+{
+  "kind": "matrixstudio-isolated-install-rollback",
+  "passed": true,
+  "production_replacement_logic": true,
+  "simulated_failure": "staged replacement was not a valid Windows executable; start failed after old directory was moved",
+  "result": {
+    "exit_code": 1,
+    "old_install_restored": true,
+    "rollback_directory_removed_after_restore": true,
+    "failed_new_tree_retained_for_diagnosis": true,
+    "error_recorded": true,
+    "old_exe_restarted": true
+  },
+  "test_harness_only_change": "suppressed the interactive MessageBox and wrote the same failure text to stderr so the isolated test could run unattended",
+  "note": "No real installation or user data was involved."
+}

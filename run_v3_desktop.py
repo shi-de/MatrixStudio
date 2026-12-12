@@ -227,6 +227,11 @@ def smoke_test(report_path):
         result['about_no_retired_notes'] = not any(tag in about.v3_current_notes.toPlainText() for tag in ('3.0.0', '3.0.1', '3.0.2'))
         result['about_actions_visible'] = about.rect().contains(about.v3_check_button.geometry()) and about.v3_check_button.isVisible()
         about.grab().save(str(path.with_name(path.stem + '-about.png')))
+        from fontstudio.ui.v3_update import UpdateFailure
+        about._v3_prepared(UpdateFailure('URLError', 'SSL: UNEXPECTED_EOF_WHILE_READING', 'downloading'))
+        result['about_failure_detail'] = ('下载' in about.v3_status.text()
+                                          and 'UNEXPECTED_EOF_WHILE_READING' in about.v3_status.text()
+                                          and '原安装未修改' in about.v3_status.text())
         about.close()
         for index in (1, 2, 0):
             window.navigate(index)
@@ -240,7 +245,7 @@ def smoke_test(report_path):
         required = ('blank','visible','branding','navigation','image_defaults','static_only','theme_preview',
                     'theme_validation','theme_cancel','theme_pixels_exports_unchanged','theme_buttons_visible',
                     'theme_persist','theme_restart_process','theme_color_picker','theme_system','about_release','about_version',
-                    'offline_current_notes','about_no_retired_hint','about_no_retired_notes','about_actions_visible','small_window','filters_fit',
+                    'offline_current_notes','about_no_retired_hint','about_no_retired_notes','about_actions_visible','about_failure_detail','small_window','filters_fit',
                     'theme_sidebar','controls_fit','pixel_tools','support_assets','support_images_visible','support_choice',
                     'editor_controls_fit','editor_drafts')
         result['passed'] = all(result[key] for key in required) and result['tabs'] == 4

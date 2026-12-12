@@ -1,10 +1,10 @@
-# MatrixStudio 1.0.1 使用说明
+# MatrixStudio 1.0.2 使用说明
 
-> 本说明适用于 MatrixStudio v1.0.1 修正版；v1.0.0 为初始正式版。工作台、CLI、工程格式及旧工程迁移接口保持兼容，内部接口名称不作为公开发行版本历史。主题设置保存在本机，图片与工程处理保持离线。动画与刷新仅为软件模拟。
+> 本说明适用于 MatrixStudio v1.0.2；v1.0.0 为初始正式版。工作台、CLI、工程格式及旧工程迁移接口保持兼容，内部接口名称不作为公开发行版本历史。主题设置保存在本机，图片与工程处理保持离线。动画与刷新仅为软件模拟。
 
 ## 启动
 
-从 https://github.com/shi-de/MatrixStudio/releases/latest 下载 `MatrixStudio-1.0.1-win64.zip`，使用同页外部 `SHA256SUMS.txt` 校验 ZIP 的 SHA-256，完整解压后双击 `MatrixStudio.exe`。需保留同目录的 `_internal`、说明及许可证文件，无需安装 Python。源码正式构建执行 `powershell -ExecutionPolicy Bypass -File .\build-v3-preview.ps1 -Release -OutputSubdirectory <全新目录名>`，输出到 `dist/releases/<目录名>/MatrixStudio`。
+从 https://github.com/shi-de/MatrixStudio/releases/latest 下载 `MatrixStudio-1.0.2-win64.zip`，使用同页外部 `SHA256SUMS.txt` 校验 ZIP 的 SHA-256，完整解压后双击 `MatrixStudio.exe`。需保留同目录的 `_internal`、说明及许可证文件，无需安装 Python。源码正式构建执行 `powershell -ExecutionPolicy Bypass -File .\build-v3-preview.ps1 -Release -OutputSubdirectory <全新目录名>`，输出到 `dist/releases/<目录名>/MatrixStudio`。
 
 从源码启动时，先安装项目依赖，再在 MatrixStudio 项目目录运行 PowerShell：
 
@@ -28,8 +28,7 @@ python -m fontstudio.ui.v3_workbench --size 1024x700
 
 选择后可直接预览主窗口和示例控件；“应用”保存到 V3 本机偏好，“取消”或关闭设置恢复进入前主题。跟随系统会响应 Windows 外观变化。主题不写入工程，不改变 OLED 点阵、黑白取模和导出结果；页面切换动画仍由独立设置控制。
 
-## 检查更新
-v1.0.0 可检查并更新到 v1.0.1。早期旧安装可能无法自动发现当前发行系列，必须手动下载完整 ZIP、校验 SHA-256、备份工程并退出程序后完整替换程序目录，不可仅替换 EXE；详见[旧安装手动迁移说明](https://github.com/shi-de/MatrixStudio/blob/main/docs/legacy-migration.md)。工程兼容与显式迁移流程不变。
+自动更新会对暂时网络/TLS中断、超时及服务端短时错误最多重试三次；失败后显示具体阶段、错误类型和原因，并清理不完整暂存，不修改当前安装。下载完成后校验 SHA-256 和安全解压；需确认并通过工程/草稿保存检查，退出后才完整替换程序目录并启动新版，旧目录保留供回滚。早期旧安装可能无法自动发现当前发行系列，须按[旧安装迁移说明](https://github.com/shi-de/MatrixStudio/blob/main/docs/legacy-migration.md)手动下载完整 ZIP、校验并替换；不可仅替换 EXE。
 
 “关于 MatrixStudio”提供当前版本、已知最新版本、检查状态和上次成功检查时间。启动、打开窗口及手动检查使用同一控制器，重复点击共享请求；已有成功结果会缓存。网络失败仍显示已知版本，没有缓存时显示“尚未成功查询”。离线、超时、服务异常与限流分别提示，并遵守重试等待时间，不会频繁请求。
 

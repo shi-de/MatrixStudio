@@ -1,0 +1,19 @@
+{
+  "kind": "matrixstudio-isolated-install-replacement",
+  "passed": true,
+  "old_install": "preserved v1.0.1 full frozen package tree cloned by hard links under session scratch",
+  "new_install": "frozen v1.0.2 candidate package tree cloned by hard links under session scratch",
+  "production_replacement_script": true,
+  "replacement_exit": 0,
+  "old_rollback_directory_preserved": true,
+  "new_exe_process_started": true,
+  "post_replacement_smoke": {
+    "passed": true,
+    "version": "1.0.2",
+    "platform": "windows",
+    "device_pixel_ratio": 1.0
+  },
+  "settings_redirected_to_scratch": true,
+  "original_install_modified": false,
+  "note": "This validates the directory-swap helper and real new frozen EXE, not the unpublished Release asset or UI-triggered self-update from an installed v1.0.1 client."
+}

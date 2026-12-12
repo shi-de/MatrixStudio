@@ -1,0 +1,18 @@
+{
+  "kind": "matrixstudio-native-scaling-smoke",
+  "passed": true,
+  "platform": "windows",
+  "requested_scale_percent": 150,
+  "measured_scale_percent": 150,
+  "effective_dpi": 144,
+  "device_pixel_ratio": 1.5,
+  "version": "1.0.2",
+  "frozen_exe": "dist/releases/matrixstudio-1_0_2-autoupdate-fix/MatrixStudio/MatrixStudio.exe",
+  "editor_dprs": [1.5, 1.5],
+  "editor_controls_fit": true,
+  "editor_drafts": true,
+  "restored_scale_percent": 100,
+  "restored_effective_dpi": 96,
+  "restoration_verified": true,
+  "report": "session scratch v102-frozen-native150.json"
+}

@@ -1,0 +1,9 @@
+{
+  "kind": "matrixstudio-github-release-validation",
+  "published": false,
+  "latest_at_validation": "v1.0.1",
+  "latest_url": "https://github.com/shi-de/MatrixStudio/releases/tag/v1.0.1",
+  "v1.0.2_release_asset": "not uploaded",
+  "github_download_sha256_check": "pending",
+  "latest_api_target_check": "pending"
+}

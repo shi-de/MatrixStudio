@@ -1,0 +1,14 @@
+{
+  "kind": "matrixstudio-live-release-stage-validation",
+  "passed": true,
+  "tested_release": "v1.0.1",
+  "tested_release_url": "https://github.com/shi-de/MatrixStudio/releases/tag/v1.0.1",
+  "method": "production stage_release in isolated scratch installation directory; live GitHub ZIP and external SHA256SUMS.txt downloaded through release asset redirect",
+  "phases": ["downloading", "verifying", "extracting"],
+  "staged_bytes": 123718313,
+  "staged_exe_exists": true,
+  "staged_internal_exists": true,
+  "old_install_sha256_before": "fac53a208221e6185e8cda37f011d2952004dd3988839f2c7e81bee3d0b4ae99",
+  "old_install_sha256_after": "fac53a208221e6185e8cda37f011d2952004dd3988839f2c7e81bee3d0b4ae99",
+  "candidate_v1_0_2_release_asset": "not yet published during this validation"
+}

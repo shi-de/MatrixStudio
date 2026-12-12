@@ -1,5 +1,6 @@
 """Release integrity, hostile archives and save cancellation use no network."""
 import hashlib
+import ssl
 import io
 import os
 import zipfile
@@ -165,4 +166,122 @@ def test_preparation_phase_ui(tmp_path):
     dialog._v3_phase('extracting')
     assert '安全解压' in dialog.v3_status.text()
     dialog.close()
+
+
+def test_transient_tls_eof_retries_checksum_download_and_stages_real_package(tmp_path):
+    install = tmp_path / 'MatrixStudio'
+    install.mkdir()
+    (install / 'MatrixStudio.exe').write_bytes(b'old')
+    data = zipped({'MatrixStudio/MatrixStudio.exe': b'new', 'MatrixStudio/_internal/a.dll': b'lib'})
+    base = fake_download(data)
+    requests = []
+
+    def fetch(request, timeout):
+        requests.append(request.full_url)
+        if request.full_url.endswith('SHA256SUMS.txt') and requests.count(request.full_url) == 1:
+            raise update.URLError(ssl.SSLEOFError(8, 'UNEXPECTED_EOF_WHILE_READING'))
+        return base(request, timeout)
+
+    phases = []
+    staging = update.stage_release('v3.0.2', install, opener=fetch, phase=phases.append)
+    assert len(requests) == 3  # archive, failed checksum, successful checksum retry
+    assert requests[1] == requests[2]
+    assert phases == ['downloading', 'retrying', 'downloading', 'verifying', 'extracting']
+    assert (staging / 'prepared/MatrixStudio.exe').read_bytes() == b'new'
+    assert (install / 'MatrixStudio.exe').read_bytes() == b'old'
+
+
+def test_permanent_http_error_is_not_retried(tmp_path):
+    from urllib.error import HTTPError
+    install = tmp_path / 'MatrixStudio'
+    install.mkdir()
+    (install / 'MatrixStudio.exe').write_bytes(b'old')
+    calls = []
+
+    def fetch(request, timeout):
+        calls.append(request.full_url)
+        raise HTTPError(request.full_url, 404, 'not found', {}, None)
+
+    with pytest.raises(HTTPError):
+        update.stage_release('v3.0.2', install, opener=fetch)
+    assert len(calls) == 1 and list(tmp_path.iterdir()) == [install]
+
+
+def test_update_failure_details_include_phase_and_error_but_not_secret_url():
+    failure = update.UpdateFailure('URLError', 'https://release-assets.githubusercontent.com/blob?sig=secret&jwt=private TLS handshake EOF', 'downloading')
+    detail = update.failure_details(failure)
+    assert '下载' in detail and 'URLError' in detail and 'TLS handshake EOF' in detail
+    assert 'release-assets.githubusercontent.com' not in detail and 'secret' not in detail and 'private' not in detail
+    assert len(detail) < 320
+
+
+def test_about_displays_update_failure_reason(tmp_path):
+    app = QApplication.instance() or QApplication([])
+    dialog = AboutDialog(release_mode=True, check_on_open=False)
+    dialog._v3_result = UpdateResult('newer', 'new', 'v1.0.2', 'notes')
+    dialog._v3_prepared(update.UpdateFailure('URLError', 'SSL: UNEXPECTED_EOF_WHILE_READING', 'downloading'))
+    assert '下载' in dialog.v3_status.text()
+    assert 'UNEXPECTED_EOF_WHILE_READING' in dialog.v3_status.text()
+    assert '原安装未修改' in dialog.v3_status.text()
+    assert dialog.v3_update_button.isEnabled()
+    dialog.close()
     app.processEvents()
+
+
+def test_transient_retry_exhausted_keeps_install_untouched(tmp_path, monkeypatch):
+    install = tmp_path / 'MatrixStudio'
+    install.mkdir()
+    (install / 'MatrixStudio.exe').write_bytes(b'old')
+    calls = []
+    monkeypatch.setattr(update.time, 'sleep', lambda _: None)
+
+    def fail(request, timeout):
+        calls.append(request.full_url)
+        raise update.URLError(ssl.SSLEOFError(8, 'UNEXPECTED_EOF_WHILE_READING'))
+
+    with pytest.raises(update.URLError):
+        update.stage_release('v3.0.2', install, opener=fail)
+    assert len(calls) == update.FETCH_ATTEMPTS
+    assert list(tmp_path.iterdir()) == [install]
+    assert (install / 'MatrixStudio.exe').read_bytes() == b'old'
+
+
+def test_truncated_download_retries_from_start(tmp_path, monkeypatch):
+    install = tmp_path / 'MatrixStudio'
+    install.mkdir()
+    (install / 'MatrixStudio.exe').write_bytes(b'old')
+    data = zipped({'MatrixStudio/MatrixStudio.exe': b'new', 'MatrixStudio/_internal/a.dll': b'lib'})
+    real_fetch = fake_download(data)
+    archive_requests = []
+    monkeypatch.setattr(update.time, 'sleep', lambda _: None)
+
+    def fetch(request, timeout):
+        if request.full_url.endswith('.zip'):
+            archive_requests.append(request.full_url)
+            if len(archive_requests) == 1:
+                response = io.BytesIO(data[:20])
+                response.headers = {'Content-Length': str(len(data))}
+                return response
+        return real_fetch(request, timeout)
+
+    staging = update.stage_release('v3.0.2', install, opener=fetch)
+    assert len(archive_requests) == 2
+    assert (staging / 'prepared/MatrixStudio.exe').read_bytes() == b'new'
+    assert (install / 'MatrixStudio.exe').read_bytes() == b'old'
+
+
+def test_cancelled_download_is_not_retried(tmp_path, monkeypatch):
+    install = tmp_path / 'MatrixStudio'
+    install.mkdir()
+    (install / 'MatrixStudio.exe').write_bytes(b'old')
+    calls = []
+    monkeypatch.setattr(update.time, 'sleep', lambda _: pytest.fail('cancel must not sleep'))
+
+    def fetch(request, timeout):
+        calls.append(request.full_url)
+        return fake_download(b'zip')(request, timeout)
+
+    with pytest.raises(InterruptedError):
+        update.stage_release('v3.0.2', install, opener=fetch, cancelled=lambda: True)
+    assert len(calls) == 1
+    assert list(tmp_path.iterdir()) == [install]

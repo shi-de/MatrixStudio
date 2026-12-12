@@ -1,0 +1,13 @@
+{
+  "kind": "matrixstudio-native-scaling-smoke",
+  "passed": true,
+  "platform": "windows",
+  "requested_scale_percent": 100,
+  "measured_scale_percent": 100,
+  "effective_dpi": 96,
+  "device_pixel_ratio": 1.0,
+  "version": "1.0.2",
+  "frozen_exe": "dist/releases/matrixstudio-1_0_2-autoupdate-fix/MatrixStudio/MatrixStudio.exe",
+  "required_smoke_checks": "all true, including about_failure_detail, original theme/sidebar/control/pixel/support checks, and editor drafts",
+  "report": "session scratch v102-frozen-native100.json"
+}
