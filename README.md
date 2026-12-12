@@ -5,6 +5,7 @@
 **[下载 Windows 版](https://github.com/shi-de/MatrixStudio/releases/latest)** · **[使用指南](docs/v3-user-guide.md)** · **[反馈问题](https://github.com/shi-de/MatrixStudio/issues)**
 
 MatrixStudio 是面向嵌入式开发的 Windows 离线点阵工具，v1.0.0 为初始正式版。文字、图片和工程处理均在本机完成，下载包无需安装 Python。V3 工作台、CLI、工程格式及旧工程迁移接口保持兼容，不作为公开发行版本历史。
+
 <img width="1918" height="1022" alt="image" src="https://github.com/user-attachments/assets/df5dcb17-b6e7-4bb3-827d-4606e3268b09" />
 
 ## 下载与运行
@@ -14,7 +15,7 @@ MatrixStudio 是面向嵌入式开发的 Windows 离线点阵工具，v1.0.0 为
 3. 双击 `MatrixStudio.exe`，新建文字或导入图片，放入 OLED 布局。
 4. 进入“字节 / 导出”，检查正式点阵并复制或导出数组。
 
-**更新注意：**v1.0.3 修复关于窗口将旧缓存误标为最新正式版的问题：缓存明确标注成功查询时间及无法确认当前 Latest，低于当前安装版本时单独提示。自动更新对临时网络/TLS 中断、超时及 GitHub 短时服务错误仍有限重试，失败显示阶段和原因，原安装不会被替换。早期旧安装须手动下载完整包、校验并完整替换程序目录，详见[旧安装迁移说明](docs/legacy-migration.md)。
+- **更新注意：**v1.0.3 修复关于窗口将旧缓存误标为最新正式版的问题：缓存明确标注成功查询时间及无法确认当前 Latest，低于当前安装版本时单独提示。自动更新对临时网络/TLS 中断、超时及 GitHub 短时服务错误仍有限重试，失败显示阶段和原因，原安装不会被替换。早期旧安装须手动下载完整包、校验并完整替换程序目录，详见[旧安装迁移说明](docs/legacy-migration.md)。
 
 启动时自动检查不等于自动安装。更新检查和安装均使用官方 GitHub，无需登录或 Token；点击“下载并更新”后先校验完整包 SHA-256，再安全解压到临时目录。只有准备成功、你确认并通过工程/草稿保存检查后，程序才安排退出，用新完整目录替换原路径，旧目录移至同级 rollback 目录保留；助手检测到替换或启动命令失败时尝试恢复旧安装。请备份用户工程，勿只覆盖 EXE。
 
@@ -30,15 +31,23 @@ MatrixStudio 是面向嵌入式开发的 Windows 离线点阵工具，v1.0.0 为
 <img width="1180" height="826" alt="image" src="https://github.com/user-attachments/assets/2ede6565-c8a7-4972-ad4f-79d85dd34a82" />
 
 - **OLED 自由布局**：同一元素多次放置，支持位置、对齐、分布、层级、编组、拆字和撤销重做。
+  
 <img width="1918" height="1017" alt="image" src="https://github.com/user-attachments/assets/d2f78c8c-ce30-4b9d-8a28-c28166bd7d7a" />
+
 - **字节检查与导出**：检查排列、位序及极性，导出独立资源、整页、部件和资源包，支持 C51 输出及 u8g2 转换入口。
+  
 <img width="1204" height="764" alt="image" src="https://github.com/user-attachments/assets/50796eae-7097-4691-a022-ae6e13b6cf38" />
 <img width="1204" height="764" alt="image" src="https://github.com/user-attachments/assets/fe3a84db-cd5b-4931-bf0c-f063a281736f" />
+
 - **动画与刷新预览**：查看渐显、闪烁、滑入，以及整屏、分页和 tile 的软件刷新过程。
+  
 <img width="1192" height="758" alt="image" src="https://github.com/user-attachments/assets/2925c807-b78c-44f1-acde-5ce9bdf784b4" />
+
 - **工程与草稿管理**：保存参数、布局及手工像素；切换工作区保留草稿，应用后一次撤销，支持预设与旧工程迁移。
 - **本机主题设置**：跟随系统、浅色或深色，五种预设强调色及自定义颜色；实时预览后应用或取消，主题不改变点阵与导出。
+  
 <img width="620" height="680" alt="image" src="https://github.com/user-attachments/assets/8157adcb-49d8-4600-9319-17d58e680931" />
+
 左侧常驻工作区为 **OLED 布局、字节 / 导出、动画预览**。文字和图片参数使用临时编辑视图，专业参数与像素编辑在独立窗口中完成。文字打开或试算后默认编辑草稿，同尺寸参数重算保留手工修改点；图片恢复打开编辑器时的参数，而非使用文字的继承语义。
 
 ## 从源码运行
