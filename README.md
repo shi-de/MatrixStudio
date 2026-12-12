@@ -5,6 +5,7 @@
 **[下载 Windows 版](https://github.com/shi-de/MatrixStudio/releases/latest)** · **[使用指南](docs/v3-user-guide.md)** · **[反馈问题](https://github.com/shi-de/MatrixStudio/issues)**
 
 MatrixStudio 是面向嵌入式开发的 Windows 离线点阵工具，v1.0.0 为初始正式版。文字、图片和工程处理均在本机完成，下载包无需安装 Python。V3 工作台、CLI、工程格式及旧工程迁移接口保持兼容，不作为公开发行版本历史。
+<img width="1918" height="1022" alt="image" src="https://github.com/user-attachments/assets/df5dcb17-b6e7-4bb3-827d-4606e3268b09" />
 
 ## 下载与运行
 
