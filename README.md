@@ -21,10 +21,14 @@ MatrixStudio 是面向嵌入式开发的 Windows 离线点阵工具，v1.0.0 为
 ## 主要功能
 
 - **文字取模与逐字调节**：选择本地字体，调整字号、单元、基线、偏移和效果；支持逐字继承与独立设置。
+  
 <img width="1180" height="799" alt="image" src="https://github.com/user-attachments/assets/4ae139b5-515e-48c7-a9ae-fbdabd63b462" />
+
 - **图片处理与像素编辑**：新图片默认按比例完整缩入当前 OLED，小图不放大；原始副本保留，基础点阵仍可手动调整。支持裁剪、旋转、黑白效果和像素修整。
+  
 <img width="1180" height="830" alt="image" src="https://github.com/user-attachments/assets/40624ea8-ac2b-4501-9dbe-a95be2770228" />
 <img width="1180" height="826" alt="image" src="https://github.com/user-attachments/assets/2ede6565-c8a7-4972-ad4f-79d85dd34a82" />
+
 - **OLED 自由布局**：同一元素多次放置，支持位置、对齐、分布、层级、编组、拆字和撤销重做。
 <img width="1918" height="1017" alt="image" src="https://github.com/user-attachments/assets/d2f78c8c-ce30-4b9d-8a28-c28166bd7d7a" />
 - **字节检查与导出**：检查排列、位序及极性，导出独立资源、整页、部件和资源包，支持 C51 输出及 u8g2 转换入口。
