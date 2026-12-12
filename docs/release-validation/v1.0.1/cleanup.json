@@ -1,0 +1,69 @@
+{
+  "passed": true,
+  "gate": {
+    "passed": true,
+    "tag": "v1.0.1",
+    "url": "https://github.com/shi-de/MatrixStudio/releases/tag/v1.0.1",
+    "release_id": 479006880,
+    "sha256": "8e2c91b497666fbe2e375057908aa1acad4105e4f845a90938bb4552f589eb31",
+    "bytes": 52228146,
+    "assets": [
+      {
+        "name": "MatrixStudio-1.0.1-win64.zip",
+        "size": 52228146,
+        "digest": "sha256:8e2c91b497666fbe2e375057908aa1acad4105e4f845a90938bb4552f589eb31",
+        "browser_download_url": "https://github.com/shi-de/MatrixStudio/releases/download/v1.0.1/MatrixStudio-1.0.1-win64.zip"
+      },
+      {
+        "name": "SHA256SUMS.txt",
+        "size": 96,
+        "digest": "sha256:b33a12c8551079baf62f4e0f0f74d53ae45b87274ffd9880031eddc3a31ce933",
+        "browser_download_url": "https://github.com/shi-de/MatrixStudio/releases/download/v1.0.1/SHA256SUMS.txt"
+      }
+    ],
+    "latest_api": "https://api.github.com/repos/shi-de/MatrixStudio/releases/latest",
+    "commit": "9783d63d27396776f039804fd41cc704ef387762"
+  },
+  "release_kept": {
+    "name": "matrixstudio-1_0_1-final",
+    "version": "1.0.1",
+    "sha256": "8e2c91b497666fbe2e375057908aa1acad4105e4f845a90938bb4552f589eb31",
+    "manifest_files": 313
+  },
+  "rollback_kept": {
+    "name": "matrixstudio-1_0_0-ui-final-r2",
+    "version": "1.0.0",
+    "sha256": "6e186575b484cfb720e22883782423a8d15b1e089c5cae2ae3c369a3228546e2",
+    "manifest_files": 312
+  },
+  "removed_local": [
+    {
+      "name": "matrixstudio-3_0_2-verified",
+      "version": "3.0.2",
+      "sha256": "cecdbbb0b8191051c70ecfe485f691a65427765b4d466bf0a7ca8b0c55513d9a",
+      "manifest_files": 306
+    }
+  ],
+  "removed_local_tags": {
+    "v3.0.0": "beb151c85cd9aecc7814e6acc33960caf95e8691",
+    "v3.0.1": "8f06b5842632d543810c29dc0e8185af965f026f",
+    "v3.0.2": "f7fc862602c70702e239097aca609c05da7fee09"
+  },
+  "removed_empty_preview": true,
+  "github_releases": [
+    "v1.0.1",
+    "v1.0.0"
+  ],
+  "github_remote_tags": [
+    "f9897e68dbf507786af0cd25ad5e175aa1944abe\trefs/tags/v1.0.0",
+    "b9d035109b0e551bd2aea88af99ee8ddbb052a56\trefs/tags/v1.0.0^{}",
+    "a3cfdc7602fc25bc02f297186c775464b4b50ddf\trefs/tags/v1.0.1",
+    "9783d63d27396776f039804fd41cc704ef387762\trefs/tags/v1.0.1^{}"
+  ],
+  "preserved": [
+    "v1.0.0 Release/tag/assets and verified rollback",
+    "V2 compatibility source and dist/acceptance-060",
+    "unrelated untracked scripts/docs/assets and user data",
+    "Git commit history and v1.0.0 validation evidence"
+  ]
+}

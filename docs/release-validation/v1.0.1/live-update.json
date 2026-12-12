@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "anonymous": true,
+  "source": "website",
+  "latest": "v1.0.1",
+  "from_v1_0_0_newer": true,
+  "at_v1_0_1_newer": false,
+  "installable": true,
+  "settings": "in-memory only; user settings untouched"
+}
