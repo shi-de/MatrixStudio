@@ -223,6 +223,8 @@ def smoke_test(report_path):
         result['about_release'] = about.release_mode and about.v3_update_button.isVisible() and about.github_button.isVisible() and about.issues_button.isVisible()
         result['about_version'] = __version__ in about.current_label.text()
         result['offline_current_notes'] = __version__ in about.v3_current_notes.toPlainText() and '初始正式版' in about.v3_current_notes.toPlainText()
+        result['about_no_retired_hint'] = not any(tag in about.v3_install_hint.text() for tag in ('3.0.0', '3.0.1', '3.0.2'))
+        result['about_no_retired_notes'] = not any(tag in about.v3_current_notes.toPlainText() for tag in ('3.0.0', '3.0.1', '3.0.2'))
         result['about_actions_visible'] = about.rect().contains(about.v3_check_button.geometry()) and about.v3_check_button.isVisible()
         about.grab().save(str(path.with_name(path.stem + '-about.png')))
         about.close()
@@ -238,7 +240,7 @@ def smoke_test(report_path):
         required = ('blank','visible','branding','navigation','image_defaults','static_only','theme_preview',
                     'theme_validation','theme_cancel','theme_pixels_exports_unchanged','theme_buttons_visible',
                     'theme_persist','theme_restart_process','theme_color_picker','theme_system','about_release','about_version',
-                    'offline_current_notes','about_actions_visible','small_window','filters_fit',
+                    'offline_current_notes','about_no_retired_hint','about_no_retired_notes','about_actions_visible','small_window','filters_fit',
                     'theme_sidebar','controls_fit','pixel_tools','support_assets','support_images_visible','support_choice',
                     'editor_controls_fit','editor_drafts')
         result['passed'] = all(result[key] for key in required) and result['tabs'] == 4

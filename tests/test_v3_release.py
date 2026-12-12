@@ -4,7 +4,7 @@ import json
 import os
 import threading
 import time
-from dataclasses import replace
+from dataclasses import asdict, replace
 from email.utils import formatdate
 from urllib.error import HTTPError, URLError
 from urllib.request import Request
@@ -56,7 +56,7 @@ class Response(io.BytesIO):
         return self.url
 
 
-def payload(tag="v3.0.2", **overrides):
+def payload(tag="v1.0.2", **overrides):
     data = {"draft": False, "prerelease": False, "tag_name": tag,
             "html_url": release.REPOSITORY + "/releases/tag/" + tag,
             "body": "# 更新\n\n- **新功能**\n- 修复问题",
@@ -89,10 +89,10 @@ class Fetch:
 
 def service(fetch, store=None, clock=None, **kwargs):
     return release.ReleaseService(store if store is not None else Store(), opener=fetch,
-                                  clock=clock or Clock(), current_version="3.0.1", **kwargs)
+                                  clock=clock or Clock(), current_version="1.0.1", **kwargs)
 
 
-def website(tag="v3.0.2", *, links=None, badge=""):
+def website(tag="v1.0.2", *, links=None, badge=""):
     url = release.REPOSITORY + "/releases/tag/" + tag
     html = ('<span class="Label">' + badge + '</span><div class="markdown-body tmp-my-3">'
             '<h2>本次更新</h2><p>新增<strong>点阵编辑</strong></p><ul><li>修复显示</li></ul></div>')
@@ -110,7 +110,7 @@ def test_success_newer_persists_version_time_and_throttles():
     state = checker.check()
     assert state.status == "newer" and state.newer and state.release.installable
     assert state.last_success == clock.now and state.etag == '"release-2"'
-    assert checker.check().from_cache and checker.check(manual=True).version == "v3.0.2"
+    assert checker.check().from_cache and checker.check(manual=True).version == "v1.0.2"
     restored = service(Fetch(), store, clock)
     assert restored.state.from_cache and restored.state.last_success == state.last_success
     assert restored.state.release == state.release
@@ -120,9 +120,9 @@ def test_success_newer_persists_version_time_and_throttles():
 
 def test_current_is_not_newer_and_recompares_cache_after_upgrade():
     store, clock = Store(), Clock()
-    checker = service(Fetch(Response(payload("v3.0.1"))), store, clock)
+    checker = service(Fetch(Response(payload("v1.0.1"))), store, clock)
     assert checker.check().status == "current"
-    upgraded = release.ReleaseService(store, opener=Fetch(), clock=clock, current_version="3.0.2")
+    upgraded = release.ReleaseService(store, opener=Fetch(), clock=clock, current_version="1.0.2")
     assert not upgraded.state.newer
 
 
@@ -156,7 +156,7 @@ def test_etag_304_refreshes_success_time_preserves_notes():
 ])
 def test_failure_retains_success_and_recovers(failure, status):
     clock = Clock()
-    fetch = Fetch(Response(payload()), failure, Response(payload("v3.0.3")))
+    fetch = Fetch(Response(payload()), failure, Response(payload("v1.0.3")))
     checker = service(fetch, clock=clock)
     first = checker.check()
     clock.advance(release.SUCCESS_INTERVAL)
@@ -168,7 +168,7 @@ def test_failure_retains_success_and_recovers(failure, status):
     assert checker.check(manual=True).status == status and len(fetch.requests) == count
     clock.now = failed.next_check
     recovered = checker.check()
-    assert recovered.status == "newer" and recovered.version == "v3.0.3"
+    assert recovered.status == "newer" and recovered.version == "v1.0.3"
     assert recovered.failures == 0 and recovered.last_success == clock.now
 
 
@@ -196,17 +196,17 @@ def test_api_limit_uses_official_website_and_caches_api_reset():
     clock, store = Clock(), Store()
     reset = clock.now + 2 * release.SUCCESS_INTERVAL
     fetch = Fetch(error(403, {"X-RateLimit-Limit": "60", "X-RateLimit-Remaining": "0",
-                              "X-RateLimit-Reset": str(reset)}), *website(), *website("v3.0.3"))
+                              "X-RateLimit-Reset": str(reset)}), *website(), *website("v1.0.3"))
     checker = service(fetch, store, clock)
     state = checker.check()
     assert state.status == "newer" and state.source == "website"
     assert state.release.installable and "点阵编辑" in state.notes and "## 本次更新" in state.notes
     assert state.api_retry_at == reset
-    assert checker.check().version == "v3.0.2" and len(fetch.requests) == 3
+    assert checker.check().version == "v1.0.2" and len(fetch.requests) == 3
     restored = service(fetch, store, clock)
     clock.advance(release.SUCCESS_INTERVAL)
     state = restored.check()
-    assert state.version == "v3.0.3" and len(fetch.requests) == 5
+    assert state.version == "v1.0.3" and len(fetch.requests) == 5
     assert all(req.full_url != release.API_URL for req in fetch.requests[3:])
 
 
@@ -344,7 +344,7 @@ def test_ui_cache_offline_markdown_and_small_window(app, monkeypatch):
     dialog.support_button.click()
     assert opened == [dialog]
     assert dialog.width() <= 850 and dialog.height() <= 560
-    assert "v3.0.2" in dialog.latest_label.text()
+    assert "v1.0.2" in dialog.latest_label.text()
     assert "新功能" in dialog.v3_notes.toPlainText() and "**" not in dialog.v3_notes.toPlainText()
     assert __version__ in dialog.v3_current_notes.toPlainText()
     assert dialog.v3_notes_tabs.currentIndex() == 0
@@ -355,7 +355,7 @@ def test_ui_cache_offline_markdown_and_small_window(app, monkeypatch):
     failed = controller.state
     assert "网络" in dialog.v3_status.text()
     assert "保留上次成功" in dialog.v3_success_time.text()
-    assert "v3.0.2" in dialog.latest_label.text()
+    assert "v1.0.2" in dialog.latest_label.text()
     assert failed.last_success == state.last_success
     assert not dialog.v3_update_button.isEnabled()
     assert dialog.v3_check_button.geometry().bottom() < dialog.height()
@@ -393,3 +393,80 @@ def test_first_launch_notes_once_with_automatic_disabled(app, monkeypatch):
     assert about.check_updates_on_startup(owner, release_mode=True) is None
     startup._popup.close()
     owner.close()
+
+
+@pytest.mark.parametrize("tag", ["v3.0.0", "v3.0.1", "v3.0.2", "3.0.2", "V3.0.1", "v3.0.2+old"])
+def test_retired_cache_is_erased_without_resetting_other_settings(tag):
+    store, clock = Store(), Clock()
+    record = release.Release(tag, "old notes", release.REPOSITORY + "/releases/tag/" + tag,
+                             (archive_name(tag), "SHA256SUMS.txt"))
+    cached = release.ReleaseState("newer", "old message", record, clock.now, clock.now,
+                                  clock.now + 99999, clock.now + 99999, 5, '"old-etag"')
+    store.setValue(release.CACHE_KEY, json.dumps(asdict(cached)))
+    store.setValue("theme", "user-theme")
+    store.setValue(about.V3_AUTOMATIC_KEY, True)
+    fetch = Fetch(URLError("offline"))
+    checker = service(fetch, store, clock)
+    assert checker.state.release is None and not checker.state.newer
+    assert checker.state.etag == "" and checker.state.next_check == 0
+    assert checker.state.last_success == 0 and checker.state.api_retry_at == 0
+    assert store.value(release.CACHE_KEY) == ""
+    state = checker.check()
+    assert state.status == "offline" and not state.release and not state.newer
+    assert len(fetch.requests) == 1 and not fetch.requests[0].get_header("If-none-match")
+    assert store.value("theme") == "user-theme" and store.value(about.V3_AUTOMATIC_KEY) is True
+    restored = service(Fetch(), store, clock)
+    assert restored.state.release is None and not restored.state.newer
+
+
+@pytest.mark.parametrize("tag", ["v3.0.0", "v3.0.1", "v3.0.2", "3.0.2", "V3.0.1", "v3.0.2+old"])
+def test_retired_api_result_never_becomes_an_update(tag):
+    from urllib.parse import quote
+    raw = payload(tag.split("+")[0], tag_name=tag,
+                  html_url=release.REPOSITORY + "/releases/tag/" + quote(tag, safe=""), assets=[])
+    checker = service(Fetch(Response(raw)))
+    state = checker.check()
+    assert state.status == "service_error" and not state.release and not state.newer
+    assert not release.ReleaseState(release=release.Release(tag, "", "")).newer
+
+
+@pytest.mark.parametrize("tag", ["v3.0.0", "v3.0.1", "v3.0.2"])
+def test_retired_website_fallback_is_not_accepted(tag):
+    fetch = Fetch(error(503), *website(tag))
+    state = service(fetch).check()
+    assert state.status == "service_error" and not state.release and not state.newer
+    assert len(fetch.requests) == 2  # Rejected before requesting retired assets.
+
+
+@pytest.mark.parametrize("tag", ["v1.0.2", "v2.0.0", "v3.0.3", "v4.0.0"])
+def test_retirement_is_not_a_major_version_ceiling(tag):
+    state = service(Fetch(Response(payload(tag)))).check()
+    assert state.newer and state.version == tag and state.release.installable
+
+
+@pytest.mark.parametrize("installed", [False, True])
+def test_about_has_no_retired_version_prompt(app, monkeypatch, tmp_path, installed):
+    store = Store()
+    controller = release.ReleaseController(app, service=service(Fetch()))
+    monkeypatch.setattr(release, "release_controller", lambda: controller)
+    monkeypatch.setattr(about, "QSettings", lambda *args: store)
+    monkeypatch.setattr(about.v3_update, "installed_directory", lambda: tmp_path if installed else None)
+    dialog = about.AboutDialog(release_mode=True, check_on_open=False)
+    labels = "\n".join(label.text() for label in dialog.findChildren(QLabel))
+    for old in ("3.0.0", "3.0.1", "3.0.2"):
+        assert old not in labels and old not in dialog.v3_current_notes.toPlainText()
+    assert "完整包" in dialog.v3_install_hint.text()
+    assert ("回滚" if installed else "源码运行") in dialog.v3_install_hint.text()
+    assert not dialog.v3_update_button.isEnabled()
+    dialog.close()
+
+
+def test_user_facing_docs_do_not_advertise_retired_releases():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    for name in ("README.md", "RELEASE_NOTES.md", "CHANGELOG.md", "docs/v3-user-guide.md"):
+        text = (root / name).read_text(encoding="utf-8")
+        assert not any(tag in text for tag in ("3.0.0", "3.0.1", "3.0.2")), name
+    migration = (root / "docs/legacy-migration.md").read_text(encoding="utf-8")
+    assert "v3.0.2" in migration and "手动" in migration and "SHA256" in migration
+    assert "不可仅替换 EXE" in (root / "RELEASE_NOTES.md").read_text(encoding="utf-8")

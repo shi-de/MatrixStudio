@@ -396,7 +396,7 @@ class AboutDialog(QDialog):
         self.v3_auto.setChecked(_v3_auto_enabled())
         self.v3_auto.toggled.connect(lambda checked: QSettings("MatrixStudio", "MatrixStudio").setValue(V3_AUTOMATIC_KEY, checked))
         outer.addWidget(self.v3_auto)
-        self.v3_install_hint = _label("旧 v3.0.2 数值版本高于 1.0.0，不会自动发现此次更新；请从官方发布页手动下载完整包，完整解压并替换整个程序目录，勿仅替换 EXE。" if self._v3_install else "旧 v3.0.2 不会自动发现 1.0.0；请从官方发布页手动下载 Windows 完整包。")
+        self.v3_install_hint = _label("更新会下载并校验完整包，保存工程后替换整个程序目录；原安装保留用于回滚。" if self._v3_install else "源码运行仅检查更新；请从官方发布页下载 Windows 完整包并校验 SHA-256，勿仅替换 EXE。")
         self.v3_install_hint.setObjectName("hint")
         outer.addWidget(self.v3_install_hint)
         actions = QHBoxLayout()

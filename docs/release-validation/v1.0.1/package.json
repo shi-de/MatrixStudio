@@ -1,0 +1,54 @@
+{
+  "passed": true,
+  "zip": "E:\\A毕设\\66_矿山智能安全头盔\\fontstudio\\dist\\releases\\matrixstudio-1_0_1-final\\MatrixStudio-1.0.1-win64.zip",
+  "sha256": "8e2c91b497666fbe2e375057908aa1acad4105e4f845a90938bb4552f589eb31",
+  "bytes": 52228146,
+  "manifest_files": 313,
+  "icon_sizes": [
+    [
+      16,
+      16
+    ],
+    [
+      20,
+      20
+    ],
+    [
+      24,
+      24
+    ],
+    [
+      32,
+      32
+    ],
+    [
+      40,
+      40
+    ],
+    [
+      48,
+      48
+    ],
+    [
+      64,
+      64
+    ],
+    [
+      128,
+      128
+    ],
+    [
+      256,
+      256
+    ]
+  ],
+  "exe_version": "1.0.1.0",
+  "no_fonts": true,
+  "no_bdfconv": true,
+  "assets_equal": true,
+  "support_hashes": {
+    "alipay-qr.png": "cf854abb2cafd804a42186c198749a193303f2e6cdfac999764a7e99371a7b9d",
+    "wechat-appreciation.png": "4066908fdf307f7cec3bbc0ffda9b736c70819ea8a5e5cbe6ca8e1f5d228f0c1"
+  },
+  "manifest_asInvoker": true
+}

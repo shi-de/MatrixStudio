@@ -36,6 +36,12 @@ FAILURE_INTERVAL = 30
 MAX_BACKOFF = 60 * 60
 MAX_RESPONSE = 2 * 1024 * 1024
 TIMEOUT = 8
+# Withdrawn artifacts from before the initial stable release, not a major-version ceiling.
+RETIRED_VERSIONS = frozenset({(3, 0, 0), (3, 0, 1), (3, 0, 2)})
+
+
+def _retired(tag):
+    return stable_version(tag) in RETIRED_VERSIONS
 
 
 def _official(url: str, *, api=False) -> bool:
@@ -59,6 +65,8 @@ def _tag_url(url: str) -> str:
     tag = unquote(url[len(prefix):])
     if stable_version(tag) is None or url != prefix + quote(tag, safe=""):
         raise ValueError("发布页标签无效或不是稳定版本。")
+    if _retired(tag):
+        raise ValueError("发布版本已退役。")
     return tag
 
 
@@ -103,7 +111,7 @@ class ReleaseState:
     def newer(self):
         latest = stable_version(self.release.version) if self.release else None
         current = stable_version(self.current_version)
-        return bool(latest and current and latest > current)
+        return bool(latest and current and not _retired(self.release.version) and latest > current)
 
     @property
     def version(self):
@@ -175,6 +183,7 @@ def _parse_api(raw: bytes) -> Release:
     url = REPOSITORY + "/releases/tag/" + quote(tag, safe="")
     if data.get("html_url") != url:
         raise ValueError("发布来源与官方仓库标签不匹配。")
+    _tag_url(url)  # Also rejects withdrawn releases returned by stale upstream responses.
     assets = []
     items = data.get("assets", [])
     if not isinstance(items, list):
@@ -237,6 +246,12 @@ class ReleaseService:
             if release is not None:
                 if not isinstance(release, dict) or not release:
                     raise ValueError("缓存发布记录无效")
+                if _retired(release.get("version", "")):
+                    # Drop all associated ETags/timers so a deleted release cannot survive
+                    # offline or obtain a 304 response on the next request.
+                    self.settings.setValue(CACHE_KEY, "")
+                    self.settings.sync()
+                    return ReleaseState(current_version=self.current_version)
                 tag = _tag_url(release["release_url"])
                 if tag != release["version"]:
                     raise ValueError("缓存标签不匹配")
@@ -272,7 +287,7 @@ class ReleaseService:
     def _read(self, url, *, etag="", html=False):
         if not (_official(url, api=True) or _official(url)):
             raise ValueError("非官方查询地址。")
-        headers = {"User-Agent": "MatrixStudio/3 anonymous-release-check", "Accept": "text/html" if html else "application/vnd.github+json"}
+        headers = {"User-Agent": f"MatrixStudio/{self.current_version} anonymous-release-check", "Accept": "text/html" if html else "application/vnd.github+json"}
         if etag:
             headers["If-None-Match"] = etag
         with self.fetch(Request(url, headers=headers), timeout=TIMEOUT) as response:

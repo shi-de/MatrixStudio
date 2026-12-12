@@ -1,0 +1,267 @@
+{
+  "files": 32,
+  "passed": 1247,
+  "failed": 0,
+  "compileall": true,
+  "diff_check": true,
+  "results": [
+    {
+      "file": "test_v3_advanced.py",
+      "exit": 0,
+      "seconds": 5.43,
+      "summary": [
+        "52 passed in 4.88s"
+      ]
+    },
+    {
+      "file": "test_v3_advanced_ui.py",
+      "exit": 0,
+      "seconds": 215.16,
+      "summary": [
+        "42 passed in 212.88s (0:03:32)"
+      ]
+    },
+    {
+      "file": "test_v3_animation.py",
+      "exit": 0,
+      "seconds": 2.51,
+      "summary": [
+        "11 passed in 1.90s"
+      ]
+    },
+    {
+      "file": "test_v3_canvas.py",
+      "exit": 0,
+      "seconds": 1.17,
+      "summary": [
+        "53 passed in 0.52s"
+      ]
+    },
+    {
+      "file": "test_v3_canvas_ui.py",
+      "exit": 0,
+      "seconds": 192.47,
+      "summary": [
+        "42 passed in 189.58s (0:03:09)"
+      ]
+    },
+    {
+      "file": "test_v3_cli.py",
+      "exit": 0,
+      "seconds": 40.23,
+      "summary": [
+        "47 passed in 39.63s"
+      ]
+    },
+    {
+      "file": "test_v3_control_layout.py",
+      "exit": 0,
+      "seconds": 1.14,
+      "summary": [
+        "8 passed in 0.61s"
+      ]
+    },
+    {
+      "file": "test_v3_effects.py",
+      "exit": 0,
+      "seconds": 1.07,
+      "summary": [
+        "14 passed in 0.59s"
+      ]
+    },
+    {
+      "file": "test_v3_element_split.py",
+      "exit": 0,
+      "seconds": 1.51,
+      "summary": [
+        "5 passed in 1.01s"
+      ]
+    },
+    {
+      "file": "test_v3_image.py",
+      "exit": 0,
+      "seconds": 0.71,
+      "summary": [
+        "7 passed in 0.16s"
+      ]
+    },
+    {
+      "file": "test_v3_image_ui.py",
+      "exit": 0,
+      "seconds": 3.98,
+      "summary": [
+        "17 passed in 3.00s"
+      ]
+    },
+    {
+      "file": "test_v3_import_defaults.py",
+      "exit": 0,
+      "seconds": 2.66,
+      "summary": [
+        "10 passed in 2.03s"
+      ]
+    },
+    {
+      "file": "test_v3_interaction_ui.py",
+      "exit": 0,
+      "seconds": 21.41,
+      "summary": [
+        "10 passed in 20.49s"
+      ]
+    },
+    {
+      "file": "test_v3_migration.py",
+      "exit": 0,
+      "seconds": 2.03,
+      "summary": [
+        "14 passed in 1.51s"
+      ]
+    },
+    {
+      "file": "test_v3_migration_ui.py",
+      "exit": 0,
+      "seconds": 3.73,
+      "summary": [
+        "2 passed in 3.08s"
+      ]
+    },
+    {
+      "file": "test_v3_output.py",
+      "exit": 0,
+      "seconds": 35.69,
+      "summary": [
+        "421 passed in 35.15s"
+      ]
+    },
+    {
+      "file": "test_v3_output_adapters.py",
+      "exit": 0,
+      "seconds": 4.06,
+      "summary": [
+        "5 passed in 3.54s"
+      ]
+    },
+    {
+      "file": "test_v3_output_ui.py",
+      "exit": 0,
+      "seconds": 27.59,
+      "summary": [
+        "13 passed in 26.57s"
+      ]
+    },
+    {
+      "file": "test_v3_presets.py",
+      "exit": 0,
+      "seconds": 1.4,
+      "summary": [
+        "88 passed in 0.75s"
+      ]
+    },
+    {
+      "file": "test_v3_preview.py",
+      "exit": 0,
+      "seconds": 0.88,
+      "summary": [
+        "4 passed in 0.34s"
+      ]
+    },
+    {
+      "file": "test_v3_project_ui.py",
+      "exit": 0,
+      "seconds": 149.11,
+      "summary": [
+        "33 passed in 146.96s (0:02:26)"
+      ]
+    },
+    {
+      "file": "test_v3_release.py",
+      "exit": 0,
+      "seconds": 0.97,
+      "summary": [
+        "59 passed in 0.40s"
+      ]
+    },
+    {
+      "file": "test_v3_session.py",
+      "exit": 0,
+      "seconds": 0.72,
+      "summary": [
+        "11 passed in 0.14s"
+      ]
+    },
+    {
+      "file": "test_v3_stage11.py",
+      "exit": 0,
+      "seconds": 2.59,
+      "summary": [
+        "3 passed in 1.90s"
+      ]
+    },
+    {
+      "file": "test_v3_storage.py",
+      "exit": 0,
+      "seconds": 1.62,
+      "summary": [
+        "58 passed in 1.07s"
+      ]
+    },
+    {
+      "file": "test_v3_text.py",
+      "exit": 0,
+      "seconds": 2.3,
+      "summary": [
+        "33 passed in 1.76s"
+      ]
+    },
+    {
+      "file": "test_v3_theme.py",
+      "exit": 0,
+      "seconds": 5.83,
+      "summary": [
+        "47 passed in 5.19s"
+      ]
+    },
+    {
+      "file": "test_v3_update.py",
+      "exit": 0,
+      "seconds": 3.06,
+      "summary": [
+        "15 passed in 2.34s"
+      ]
+    },
+    {
+      "file": "test_v3_workbench.py",
+      "exit": 0,
+      "seconds": 161.35,
+      "summary": [
+        "36 passed in 159.48s (0:02:39)"
+      ]
+    },
+    {
+      "file": "test_about.py",
+      "exit": 0,
+      "seconds": 1.28,
+      "summary": [
+        "18 passed in 0.73s"
+      ]
+    },
+    {
+      "file": "test_updates.py",
+      "exit": 0,
+      "seconds": 0.61,
+      "summary": [
+        "62 passed in 0.12s"
+      ]
+    },
+    {
+      "file": "test_support_ui.py",
+      "exit": 0,
+      "seconds": 0.93,
+      "summary": [
+        "7 passed in 0.37s"
+      ]
+    }
+  ],
+  "scope": "All test_v3*.py, test_about.py, test_updates.py, test_support_ui.py; separate processes",
+  "existing_v2_caveat": "Known baseline V2 focus failure documented in v1.0.0; V2 tests not rerun or changed in this patch"
+}

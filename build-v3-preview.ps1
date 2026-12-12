@@ -23,6 +23,7 @@ try {
     if ($Release) {
         Copy-Item (Join-Path $PSScriptRoot 'README.md') (Join-Path $destination 'README.md')
         Copy-Item (Join-Path $PSScriptRoot 'RELEASE_NOTES.md') (Join-Path $destination 'RELEASE_NOTES.md')
+        Copy-Item (Join-Path $PSScriptRoot 'docs\legacy-migration.md') (Join-Path $destination 'LEGACY_MIGRATION.md')
     }
     python (Join-Path $PSScriptRoot 'tools\collect_licenses.py') --dist $destination --analysis (Join-Path $work "$buildName\Analysis-00.toc")
     if ($LASTEXITCODE -ne 0) { throw 'v3 preview license collection failed' }
