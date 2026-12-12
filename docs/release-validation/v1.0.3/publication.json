@@ -1,0 +1,27 @@
+{
+  "published": true,
+  "version": "1.0.3",
+  "release_url": "https://github.com/shi-de/MatrixStudio/releases/tag/v1.0.3",
+  "release_commit": "2d9a1a87f8c49adbefee8cbe4f3d9414a8f22461",
+  "latest_api_verified": true,
+  "zip_sha256": "e38f3e4f897a98d1f9fe5a7ac21575a31705fbfe2787c9f9a7bbe54e6ae77826",
+  "zip_size": 52232897,
+  "local_external_github_digest_match": true,
+  "redownload_zip_integrity": true,
+  "manifest_files_verified": 313,
+  "production_stage_release": "passed",
+  "isolated_install_unchanged": true,
+  "staged_exe_sha256": "da579a36c41b1fb8bf9ffddf0faed49f5b3448f66e66019172aa66db4e4a94ad",
+  "old_releases_present": true,
+  "remote_tags": [
+    "f9897e68dbf507786af0cd25ad5e175aa1944abe\trefs/tags/v1.0.0",
+    "a3cfdc7602fc25bc02f297186c775464b4b50ddf\trefs/tags/v1.0.1",
+    "8f7b7168ccfb5163b0aa4c0e3bd0a8c73b565c57\trefs/tags/v1.0.2",
+    "c4bf61a14cc8f0d0370b9dc8a1d174c78eed72e3\trefs/tags/v1.0.2^{}",
+    "2463a73eebbada9f69fbd6afed0e7870f33fe39d\trefs/tags/v1.0.3",
+    "2d9a1a87f8c49adbefee8cbe4f3d9414a8f22461\trefs/tags/v1.0.3^{}"
+  ],
+  "completed_at": "2026-12-12T10:38:44.462432+00:00",
+  "scratch": "E:\\PI-Desktop\\data\\data\\scratch\\00d1e8ef-0386-4b9f-92e8-14cf94ca073f\\published-103-57f339618b564b88bb3c1ff0e2a14fd3",
+  "display_validation": "user manual confirmation accepted as v1.0.3-only exception; no invented machine reports"
+}

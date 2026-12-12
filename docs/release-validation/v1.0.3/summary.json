@@ -1,7 +1,7 @@
 {
   "candidate_version": "1.0.3",
-  "published": false,
-  "github_latest_verified": "v1.0.2",
+  "published": true,
+  "github_latest_verified": "v1.0.3",
   "update_tests": {
     "passed": 174,
     "failed": 0
@@ -78,9 +78,8 @@
     "display_script_syntax": "passed",
     "resume_option": "-ResumeAfter100"
   },
-  "not_run": [
-    "new Release/upload and redownload verification"
-  ],
+  "not_run": [],
+  "publication_verification": "publication.json",
   "publication_authorized": true,
   "final_package": "final-package.json",
   "final_install_checks": {
