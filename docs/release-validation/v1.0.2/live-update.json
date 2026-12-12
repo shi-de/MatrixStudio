@@ -1,14 +1,31 @@
 {
   "kind": "matrixstudio-live-release-stage-validation",
   "passed": true,
-  "tested_release": "v1.0.1",
-  "tested_release_url": "https://github.com/shi-de/MatrixStudio/releases/tag/v1.0.1",
-  "method": "production stage_release in isolated scratch installation directory; live GitHub ZIP and external SHA256SUMS.txt downloaded through release asset redirect",
-  "phases": ["downloading", "verifying", "extracting"],
-  "staged_bytes": 123718313,
-  "staged_exe_exists": true,
-  "staged_internal_exists": true,
-  "old_install_sha256_before": "fac53a208221e6185e8cda37f011d2952004dd3988839f2c7e81bee3d0b4ae99",
-  "old_install_sha256_after": "fac53a208221e6185e8cda37f011d2952004dd3988839f2c7e81bee3d0b4ae99",
-  "candidate_v1_0_2_release_asset": "not yet published during this validation"
+  "cases": [
+    {
+      "release": "v1.0.1",
+      "url": "https://github.com/shi-de/MatrixStudio/releases/tag/v1.0.1",
+      "production_stage_release": true,
+      "phases": ["downloading", "verifying", "extracting"],
+      "staged_bytes": 123718313,
+      "staged_exe_exists": true,
+      "staged_internal_exists": true,
+      "isolated_old_install_sha256_before": "fac53a208221e6185e8cda37f011d2952004dd3988839f2c7e81bee3d0b4ae99",
+      "isolated_old_install_sha256_after": "fac53a208221e6185e8cda37f011d2952004dd3988839f2c7e81bee3d0b4ae99"
+    },
+    {
+      "release": "v1.0.2",
+      "url": "https://github.com/shi-de/MatrixStudio/releases/tag/v1.0.2",
+      "production_stage_release": true,
+      "phases": ["downloading", "verifying", "extracting"],
+      "staged_bytes": 123721068,
+      "staged_exe_exists": true,
+      "staged_internal_exists": true,
+      "redownloaded_zip_sha256": "22b5d0aafda0b249758882ca5c2a1cd9a7bb2d5accaced16dfad008128d99785",
+      "local_install_unchanged": true,
+      "asset_digest_matches": true,
+      "latest_api_tag": "v1.0.2"
+    }
+  ],
+  "method": "The exact production stage_release updater ran in a sibling scratch install directory for each live GitHub stable release; failed staging trees were removed afterward."
 }

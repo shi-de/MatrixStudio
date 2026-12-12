@@ -1,9 +1,31 @@
 {
   "kind": "matrixstudio-github-release-validation",
-  "published": false,
-  "latest_at_validation": "v1.0.1",
-  "latest_url": "https://github.com/shi-de/MatrixStudio/releases/tag/v1.0.1",
-  "v1.0.2_release_asset": "not uploaded",
-  "github_download_sha256_check": "pending",
-  "latest_api_target_check": "pending"
+  "published": true,
+  "release_url": "https://github.com/shi-de/MatrixStudio/releases/tag/v1.0.2",
+  "tag": "v1.0.2",
+  "tag_commit": "c4bf61a14cc8f0d0370b9dc8a1d174c78eed72e3",
+  "draft": false,
+  "prerelease": false,
+  "latest_api_tag": "v1.0.2",
+  "latest_api_url": "https://github.com/shi-de/MatrixStudio/releases/tag/v1.0.2",
+  "assets": [
+    {
+      "name": "MatrixStudio-1.0.2-win64.zip",
+      "bytes": 52228692,
+      "sha256": "22b5d0aafda0b249758882ca5c2a1cd9a7bb2d5accaced16dfad008128d99785",
+      "github_digest": "sha256:22b5d0aafda0b249758882ca5c2a1cd9a7bb2d5accaced16dfad008128d99785",
+      "redownloaded": true,
+      "digest_matches": true
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "bytes": 96,
+      "sha256": "3091b27ec43df477432afe76154cba15692573a79caf4cfb81acf461de4a871a",
+      "github_digest": "sha256:3091b27ec43df477432afe76154cba15692573a79caf4cfb81acf461de4a871a",
+      "redownloaded": true,
+      "digest_matches": true
+    }
+  ],
+  "external_sha256_matches_zip": true,
+  "production_updater_stage_release": "passed; details in live-update.json"
 }
