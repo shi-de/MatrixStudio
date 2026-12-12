@@ -114,6 +114,22 @@ class ReleaseState:
         return bool(latest and current and not _retired(self.release.version) and latest > current)
 
     @property
+    def latest_confirmed(self):
+        """Only a successful check (including API 304) confirms Latest now."""
+        return bool(self.release and self.status in {"current", "newer"} and not self.from_cache)
+
+    @property
+    def below_current(self):
+        cached = stable_version(self.version)
+        current = stable_version(self.current_version)
+        return bool(cached and current and cached < current)
+
+    def cached(self):
+        message = ("未发起新查询，保留上次成功结果。" if self.release and self.status in {"current", "newer"}
+                   else self.message)
+        return replace(self, from_cache=bool(self.release), message=message)
+
+    @property
     def version(self):
         return self.release.version if self.release else ""
 
@@ -274,7 +290,7 @@ class ReleaseService:
             if release and state.status in {"current", "newer"}:
                 newer = stable_version(release.version) > stable_version(self.current_version) if stable_version(self.current_version) else False
                 state = replace(state, status="newer" if newer else "current",
-                                message="发现新的正式版本（上次查询）。" if newer else "当前版本不低于已查询的正式版（上次查询）。")
+                                message="上次成功查询的缓存结果，暂时无法确认最新版本。")
             return state
         except (ValueError, TypeError, KeyError, OverflowError, AttributeError):
             return ReleaseState(current_version=self.current_version)
@@ -338,7 +354,7 @@ class ReleaseService:
         if manual and old.failures == 0:
             due = min(due, old.last_attempt + MANUAL_INTERVAL)
         if now < due:
-            return replace(old, from_cache=True)
+            return old.cached()
         etag, api_retry = old.etag, old.api_retry_at
         source = "api"
         failure = None
@@ -352,7 +368,7 @@ class ReleaseService:
                 if headers.get("X-RateLimit-Remaining") == "0":
                     api_retry = _retry_at(headers, now)
             except HTTPError as exc:
-                if exc.code == 304 and old.release:
+                if exc.code == 304 and old.release and etag and old.source == "api":
                     release, unchanged = old.release, True
                 else:
                     failure = exc
@@ -377,18 +393,28 @@ class ReleaseService:
                 # Preserve the rate-limit diagnosis when the fallback also fails.
                 if failure.code not in (403, 429):
                     failure = exc
+        # A stale API/proxy/website response must not downgrade a known good result.
+        regressed = bool(release and old.release
+                         and stable_version(release.version) < stable_version(old.version))
+        if regressed:
+            release = None
+            failure = failure or ValueError("发布查询返回较旧版本。")
         if release is not None:
             newer = stable_version(release.version) > stable_version(self.current_version) if stable_version(self.current_version) else False
             message = "发现新的正式版本。" if newer else "当前已是最新正式版本。"
+            if stable_version(self.current_version) and stable_version(release.version) < stable_version(self.current_version):
+                message = "当前版本高于本次查询结果。"
             if source == "website":
                 message += " 已通过官方发布页查询。"
             if unchanged:
                 message += " 官方信息未变化（304）。"
             self.state = ReleaseState("newer" if newer else "current", message, release,
                                       now, now, now + SUCCESS_INTERVAL, api_retry, 0,
-                                      etag, source, unchanged, self.current_version)
+                                      etag, source, False, self.current_version)
         else:
             status, message = self._failure(failure)
+            if regressed:
+                message += " 返回版本低于上次成功结果，已忽略；暂时无法确认最新版本。"
             failures = old.failures + 1
             backoff = min(MAX_BACKOFF, FAILURE_INTERVAL * 2 ** min(failures - 1, 7))
             next_check = max(now + backoff, api_retry)
@@ -427,7 +453,8 @@ class _CheckTask(QThread):
             old = self.service.state
             state = replace(old, status="service_error", message="更新查询未能完成，请稍后重试。",
                             last_attempt=self.service.clock(), failures=old.failures + 1,
-                            next_check=self.service.clock() + FAILURE_INTERVAL)
+                            next_check=self.service.clock() + FAILURE_INTERVAL,
+                            from_cache=bool(old.release))
             self.service.state = state
         self.completed.emit(state)
 
@@ -462,11 +489,13 @@ class ReleaseController(QObject):
         if manual and self.state.failures == 0:
             due = min(due, self.state.last_attempt + MANUAL_INTERVAL)
         if now < due:
+            self.state = self.state.cached()
             self.changed.emit(self.state)
             return None
         job = _CheckTask(self.service, manual, self)
         self._job = job
-        self.state = replace(self.state, status="checking", message="正在查询官方发布信息…")
+        self.state = replace(self.state, status="checking", message="正在查询官方发布信息…",
+                             from_cache=bool(self.state.release))
         job.completed.connect(self._completed)
         job.finished.connect(self._finished)
         self.changed.emit(self.state)

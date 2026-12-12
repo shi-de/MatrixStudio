@@ -1,10 +1,10 @@
-# MatrixStudio 1.0.2 使用说明
+# MatrixStudio 1.0.3 使用说明
 
-> 本说明适用于 MatrixStudio v1.0.2；v1.0.0 为初始正式版。工作台、CLI、工程格式及旧工程迁移接口保持兼容，内部接口名称不作为公开发行版本历史。主题设置保存在本机，图片与工程处理保持离线。动画与刷新仅为软件模拟。
+> 本说明适用于 MatrixStudio v1.0.3；v1.0.0 为初始正式版。工作台、CLI、工程格式及旧工程迁移接口保持兼容，内部接口名称不作为公开发行版本历史。主题设置保存在本机，图片与工程处理保持离线。动画与刷新仅为软件模拟。
 
 ## 启动
 
-从 https://github.com/shi-de/MatrixStudio/releases/latest 下载 `MatrixStudio-1.0.2-win64.zip`，使用同页外部 `SHA256SUMS.txt` 校验 ZIP 的 SHA-256，完整解压后双击 `MatrixStudio.exe`。需保留同目录的 `_internal`、说明及许可证文件，无需安装 Python。源码正式构建执行 `powershell -ExecutionPolicy Bypass -File .\build-v3-preview.ps1 -Release -OutputSubdirectory <全新目录名>`，输出到 `dist/releases/<目录名>/MatrixStudio`。
+从 https://github.com/shi-de/MatrixStudio/releases/latest 下载 `MatrixStudio-1.0.3-win64.zip`，使用同页外部 `SHA256SUMS.txt` 校验 ZIP 的 SHA-256，完整解压后双击 `MatrixStudio.exe`。需保留同目录的 `_internal`、说明及许可证文件，无需安装 Python。源码正式构建执行 `powershell -ExecutionPolicy Bypass -File .\build-v3-preview.ps1 -Release -OutputSubdirectory <全新目录名>`，输出到 `dist/releases/<目录名>/MatrixStudio`。
 
 从源码启动时，先安装项目依赖，再在 MatrixStudio 项目目录运行 PowerShell：
 
@@ -30,9 +30,11 @@ python -m fontstudio.ui.v3_workbench --size 1024x700
 
 自动更新会对暂时网络/TLS中断、超时及服务端短时错误最多重试三次；失败后显示具体阶段、错误类型和原因，并清理不完整暂存，不修改当前安装。下载完成后校验 SHA-256 和安全解压；需确认并通过工程/草稿保存检查，退出后才完整替换程序目录并启动新版，旧目录保留供回滚。早期旧安装可能无法自动发现当前发行系列，须按[旧安装迁移说明](https://github.com/shi-de/MatrixStudio/blob/main/docs/legacy-migration.md)手动下载完整 ZIP、校验并替换；不可仅替换 EXE。
 
-“关于 MatrixStudio”提供当前版本、已知最新版本、检查状态和上次成功检查时间。启动、打开窗口及手动检查使用同一控制器，重复点击共享请求；已有成功结果会缓存。网络失败仍显示已知版本，没有缓存时显示“尚未成功查询”。离线、超时、服务异常与限流分别提示，并遵守重试等待时间，不会频繁请求。
+“关于 MatrixStudio”区分本次成功查询的“最新正式版”和“上次成功查询（缓存）”，缓存说明页也明确标注。缓存低于当前安装版本时显示“当前版本高于缓存结果，暂时无法确认最新版本”；其它缓存同样不能确认当前 Latest，并显示最近成功时间、离线说明和自动重查/API 重试时间。失败不清空有效缓存，较旧响应不覆盖较新的成功结果；成功刷新后恢复最新正式版标识，带有效 API ETag 的 304 算本次联网确认。启动、打开窗口及手动检查共享控制器，重复点击共享请求；没有缓存时显示“尚未成功查询”。离线、超时、服务异常与限流分别提示并遵守等待时间。
 
 查询本公开仓库无需登录或 Token。GitHub API 配额耗尽时，改从本仓库官方 Releases 页面验证正式版本及完整包/校验清单。更新说明以可读格式展示；当前版本说明随包附带，离线可看，更新后首次启动也可查看。下载后经过 SHA-256、安全解压和工程保存检查，退出后由独立助手替换完整目录并启动；失败恢复旧安装。请勿只替换 EXE。
+
+启动时自动检查不会静默安装。仅在你点击下载、校验成功、确认退出并通过工程/草稿保存检查后才替换；新完整程序目录占用原路径，旧目录保留在同级 `MatrixStudio.rollback-<唯一标识>` 目录。用户工程请单独备份；若曾把工程放在程序目录中，不会自动合并到新版目录，应从保留的旧目录找回，不要直接删除回滚目录。
 
 ## 工作区按钮与草稿预览
 

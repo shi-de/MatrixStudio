@@ -1,6 +1,7 @@
 """Stage 05 real Qt events: pixel authority, inheritance, trials and history."""
 import os
 import math
+import time
 from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
@@ -521,10 +522,17 @@ def test_continuous_slider_trials_refresh_before_release(window, app):
     before = window.session.document
     for value in range(10, 60, 5):
         a.controls["weight"].slider.setValue(value)
+        # Invalidation is synchronous. After qWait a coalesced trial may already
+        # have finished, so its editable result must not be mistaken for stale pixels.
+        assert a.pixel_draft is None and not a.canvas.allowed
         QTest.qWait(35)
         saw_trial = saw_trial or "试算 ·" in a.note.text()
     assert saw_trial
-    assert a.pixel_draft is None and not a.canvas.allowed
+    deadline = time.monotonic() + 3
+    while a.pixel_draft is None and time.monotonic() < deadline:
+        QTest.qWait(10)
+    assert a.pixel_draft is not None and a.canvas.allowed
+    assert a.pixel_draft._candidate == a.edit.candidate
     assert window.session.document == before
 
 

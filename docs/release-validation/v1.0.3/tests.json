@@ -1,0 +1,194 @@
+[
+  {
+    "file": "test_v3_advanced.py",
+    "exit": 0,
+    "seconds": 5.0,
+    "tail": "....................................................                     [100%]\r\n52 passed in 4.36s\r\n"
+  },
+  {
+    "file": "test_v3_advanced_ui.py",
+    "exit": "timeout",
+    "seconds": 90.07,
+    "tail": "........................."
+  },
+  {
+    "file": "test_v3_animation.py",
+    "exit": 0,
+    "seconds": 2.68,
+    "tail": "...........                                                              [100%]\r\n11 passed in 1.96s\r\n"
+  },
+  {
+    "file": "test_v3_canvas.py",
+    "exit": 0,
+    "seconds": 0.97,
+    "tail": ".....................................................                    [100%]\r\n53 passed in 0.35s\r\n"
+  },
+  {
+    "file": "test_v3_canvas_ui.py",
+    "exit": "timeout",
+    "seconds": 90.08,
+    "tail": "..........................."
+  },
+  {
+    "file": "test_v3_cli.py",
+    "exit": 0,
+    "seconds": 37.54,
+    "tail": "...............................................                          [100%]\r\n47 passed in 36.79s\r\n"
+  },
+  {
+    "file": "test_v3_control_layout.py",
+    "exit": 0,
+    "seconds": 1.41,
+    "tail": "........                                                                 [100%]\r\n8 passed in 0.62s\r\n"
+  },
+  {
+    "file": "test_v3_effects.py",
+    "exit": 0,
+    "seconds": 1.48,
+    "tail": "..............                                                           [100%]\r\n14 passed in 0.72s\r\n"
+  },
+  {
+    "file": "test_v3_element_split.py",
+    "exit": 0,
+    "seconds": 1.86,
+    "tail": ".....                                                                    [100%]\r\n5 passed in 1.11s\r\n"
+  },
+  {
+    "file": "test_v3_image.py",
+    "exit": 0,
+    "seconds": 0.94,
+    "tail": ".......                                                                  [100%]\r\n7 passed in 0.20s\r\n"
+  },
+  {
+    "file": "test_v3_image_ui.py",
+    "exit": 0,
+    "seconds": 4.26,
+    "tail": ".................                                                        [100%]\r\n17 passed in 3.31s\r\n"
+  },
+  {
+    "file": "test_v3_import_defaults.py",
+    "exit": 0,
+    "seconds": 2.88,
+    "tail": "..........                                                               [100%]\r\n10 passed in 2.08s\r\n"
+  },
+  {
+    "file": "test_v3_interaction_ui.py",
+    "exit": 0,
+    "seconds": 20.76,
+    "tail": "..........                                                               [100%]\r\n10 passed in 19.63s\r\n"
+  },
+  {
+    "file": "test_v3_migration.py",
+    "exit": 0,
+    "seconds": 2.27,
+    "tail": "..............                                                           [100%]\r\n14 passed in 1.57s\r\n"
+  },
+  {
+    "file": "test_v3_migration_ui.py",
+    "exit": 0,
+    "seconds": 3.94,
+    "tail": "..                                                                       [100%]\r\n2 passed in 3.15s\r\n"
+  },
+  {
+    "file": "test_v3_output.py",
+    "exit": 0,
+    "seconds": 39.73,
+    "tail": "........................................................................ [ 17%]\r\n........................................................................ [ 34%]\r\n........................................................................ [ 51%]\r\n........................................................................ [ 68%]\r\n........................................................................ [ 85%]\r\n.............................................................            [100%]\r\n421 passed in 38.97s\r\n"
+  },
+  {
+    "file": "test_v3_output_adapters.py",
+    "exit": 0,
+    "seconds": 5.12,
+    "tail": ".....                                                                    [100%]\r\n5 passed in 4.41s\r\n"
+  },
+  {
+    "file": "test_v3_output_ui.py",
+    "exit": 0,
+    "seconds": 32.23,
+    "tail": ".............                                                            [100%]\r\n13 passed in 30.86s\r\n"
+  },
+  {
+    "file": "test_v3_presets.py",
+    "exit": 0,
+    "seconds": 1.7,
+    "tail": "........................................................................ [ 81%]\r\n................                                                         [100%]\r\n88 passed in 0.81s\r\n"
+  },
+  {
+    "file": "test_v3_preview.py",
+    "exit": 0,
+    "seconds": 1.3,
+    "tail": "....                                                                     [100%]\r\n4 passed in 0.38s\r\n"
+  },
+  {
+    "file": "test_v3_project_ui.py",
+    "exit": "timeout",
+    "seconds": 90.08,
+    "tail": "........................"
+  },
+  {
+    "file": "test_v3_release.py",
+    "exit": 0,
+    "seconds": 1.38,
+    "tail": "........................................................................ [100%]\r\n72 passed in 0.53s\r\n"
+  },
+  {
+    "file": "test_v3_session.py",
+    "exit": 0,
+    "seconds": 0.95,
+    "tail": "...........                                                              [100%]\r\n11 passed in 0.17s\r\n"
+  },
+  {
+    "file": "test_v3_stage11.py",
+    "exit": 0,
+    "seconds": 3.21,
+    "tail": "...                                                                      [100%]\r\n3 passed in 2.27s\r\n"
+  },
+  {
+    "file": "test_v3_storage.py",
+    "exit": 0,
+    "seconds": 1.96,
+    "tail": "..........................................................               [100%]\r\n58 passed in 1.12s\r\n"
+  },
+  {
+    "file": "test_v3_text.py",
+    "exit": 0,
+    "seconds": 2.76,
+    "tail": ".................................                                        [100%]\r\n33 passed in 1.97s\r\n"
+  },
+  {
+    "file": "test_v3_theme.py",
+    "exit": 0,
+    "seconds": 7.04,
+    "tail": "...............................................                          [100%]\r\n47 passed in 6.15s\r\n"
+  },
+  {
+    "file": "test_v3_update.py",
+    "exit": 0,
+    "seconds": 4.27,
+    "tail": "......................                                                   [100%]\r\n22 passed in 3.31s\r\n"
+  },
+  {
+    "file": "test_v3_workbench.py",
+    "exit": "timeout",
+    "seconds": 90.05,
+    "tail": "........................"
+  },
+  {
+    "file": "test_about.py",
+    "exit": 0,
+    "seconds": 1.33,
+    "tail": "..................                                                       [100%]\r\n18 passed in 0.55s\r\n"
+  },
+  {
+    "file": "test_updates.py",
+    "exit": 0,
+    "seconds": 0.92,
+    "tail": "..............................................................           [100%]\r\n62 passed in 0.16s\r\n"
+  },
+  {
+    "file": "test_support_ui.py",
+    "exit": 0,
+    "seconds": 1.2,
+    "tail": ".......                                                                  [100%]\r\n7 passed in 0.31s\r\n"
+  }
+]

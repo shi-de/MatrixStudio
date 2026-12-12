@@ -1,0 +1,21 @@
+{
+  "version": "1.0.3",
+  "published": false,
+  "path": "E:\\A毕设\\66_矿山智能安全头盔\\fontstudio\\dist\\releases\\matrixstudio-1_0_3-release-final\\MatrixStudio-1.0.3-win64.zip",
+  "zip_sha256": "e38f3e4f897a98d1f9fe5a7ac21575a31705fbfe2787c9f9a7bbe54e6ae77826",
+  "exe_sha256": "da579a36c41b1fb8bf9ffddf0faed49f5b3448f66e66019172aa66db4e4a94ad",
+  "size": 52232897,
+  "files_verified": 313,
+  "required_entries": [
+    "MatrixStudio.exe",
+    "_internal",
+    "README.md",
+    "README-v3.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "licenses",
+    "RELEASE_NOTES.md",
+    "LEGACY_MIGRATION.md"
+  ],
+  "zip_integrity": true
+}

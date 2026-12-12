@@ -9,7 +9,7 @@ v1.0.0 定位为 MatrixStudio 初始正式版，当前桌面入口仍为 V3。�
 以下为执行规范，不代表操作已完成；实际测试、发布与清理结果以维护进度和最终核验记录为准。赞助图片仅使用授权的本地运行时副本，不改动或另行外传原始素材。
 
 1. 检查 git status、origin/main、当前标签、GitHub Latest Release 和本地 dist。
-2. 确定目标版本（当前修正版为 v1.0.2，v1.0.0 保持初始正式版定位），同步 src/fontstudio/__init__.py、pyproject.toml、tools/windows-version.txt 中的版本；窗口标题与关于窗口从 __version__ 读取，不另外硬编码。更新 CHANGELOG.md、RELEASE_NOTES.md、README.md 与使用说明。日常关于界面不常驻展示已退役发行号，旧安装迁移警告集中在 docs/legacy-migration.md 并随包附带。
+2. 确定目标版本（当前候选为 v1.0.3，GitHub Latest 仍为已发布的 v1.0.2），同步 src/fontstudio/__init__.py、pyproject.toml、tools/windows-version.txt 中的版本；窗口标题与关于窗口从 __version__ 读取，不另外硬编码。更新 CHANGELOG.md、RELEASE_NOTES.md、README.md 与使用说明，未发布候选须明确标注。不得改写 v1.0.0/v1.0.1/v1.0.2 标签、Release 或资产，不得强推。日常关于界面不常驻展示已退役发行号，旧安装迁移警告集中在 docs/legacy-migration.md 并随包附带。
 3. 执行相关测试、全部 test_v3*.py、py_compile 和 git diff --check。子进程测试需要设置 PYTHONPATH 为 src。
 4. 使用 build-v3-preview.ps1 -Release -OutputSubdirectory <全新目录> 构建。完整包须含 MatrixStudio.exe、_internal、README、LICENSE、THIRD_PARTY_NOTICES.md、licenses、当前 RELEASE_NOTES.md 与 LEGACY_MIGRATION.md。
 5. 使用 tools/package_release.py --directory <目录>/MatrixStudio 生成 MatrixStudio-<版本>-win64.zip 和同级 SHA256SUMS.txt。ZIP 内部的逐文件清单与 ZIP 外部的压缩包校验清单用途不同；上传外部清单。
@@ -23,3 +23,7 @@ v1.0.0 定位为 MatrixStudio 初始正式版，当前桌面入口仍为 V3。�
 V3 自动更新仅查询本仓库的最新稳定 Release。下载完整 ZIP 后校验 SHA-256，安装前走工程与草稿保存检查，退出后由安装目录之外的 PowerShell 助手替换完整目录并启动新版。旧程序目录保留为 rollback 目录；替换或启动失败时恢复旧安装。源码运行只检查更新并提供发布页入口。新版本首次启动展示更新说明；关于窗口可以离线读取随包发布说明。旧版 v3.0.2 到 v1.0.0 不适用自动升级，必须按上述手动流程处理。
 
 最终维护报告应区分已执行、未执行和阻塞项，包含：修改内容、验证结果、原生双缩放烟测报告与设置恢复记录、新包路径、实际 GitHub 提交/标签/Release 地址、ZIP SHA-256、回下载及 Latest 核验结果、保留的回滚包，以及后续获准实际执行的清理范围。未执行发布时不得声称发布完成。
+
+## v1.0.3 人工确认例外
+
+本次用户在明确知悉缺少 150% 与恢复机器报告后，再次确认已人工检查并要求直接上传。仅对 v1.0.3 接受该人工确认并豁免补交这三份报告；不声称自动双缩放门禁通过，不伪造报告，不修改上述后续发布默认门禁。100% 机器报告、完整回归、包校验、真实资产暂存、隔离替换和回滚证据保留，已知 V2 焦点基线失败继续披露。

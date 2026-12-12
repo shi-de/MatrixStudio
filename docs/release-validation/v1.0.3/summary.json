@@ -1,0 +1,108 @@
+{
+  "candidate_version": "1.0.3",
+  "published": false,
+  "github_latest_verified": "v1.0.2",
+  "update_tests": {
+    "passed": 174,
+    "failed": 0
+  },
+  "release_regression": {
+    "files": 32,
+    "passed": 1266,
+    "failed": 1,
+    "first_pass_complete_files": 28,
+    "first_pass_complete_tests": 1114,
+    "first_pass_timeouts_seconds": 90,
+    "reruns": {
+      "test_v3_advanced_ui.py": {
+        "passed": 41,
+        "failed": 1,
+        "seconds": 263.34
+      },
+      "test_v3_canvas_ui.py": {
+        "passed": 42,
+        "failed": 0,
+        "seconds": 228.81
+      },
+      "test_v3_project_ui.py": {
+        "passed": 33,
+        "failed": 0,
+        "seconds": 153.46
+      },
+      "test_v3_workbench.py": {
+        "passed": 36,
+        "failed": 0,
+        "seconds": 159.36
+      }
+    },
+    "failure": "tests/test_v3_advanced_ui.py::test_continuous_slider_trials_refresh_before_release at line 527: expected pixel_draft is None",
+    "failure_isolated_on_unchanged_HEAD": {
+      "passed": 1,
+      "failed": 0
+    },
+    "failure_isolated_on_current_source": {
+      "passed": 1,
+      "failed": 0
+    },
+    "whole_file_failure_resolved": true,
+    "resolution": "Assert synchronous invalidation before waiting; wait for trial completion and check editable draft matches candidate. Product timer behavior unchanged.",
+    "corrected_advanced_ui_rerun": {
+      "passed": 42,
+      "failed": 0,
+      "seconds": 253.32
+    }
+  },
+  "known_v2_baseline": {
+    "test": "tests/test_ui.py::test_effect_navigation_and_single_about_entry",
+    "line": 632,
+    "before_edit": "failed",
+    "after_edit": "failed",
+    "assertion": "effects_sliders['tolerance'].hasFocus()"
+  },
+  "checks": {
+    "py_compile": "passed",
+    "git_diff_check": "passed",
+    "package_integrity": "passed",
+    "native_windows_100_percent": "passed",
+    "native_windows_150_percent": "user_manual_confirmation_no_machine_report",
+    "system_display_scaling_changed_by_agent": false
+  },
+  "manual_confirmation": {
+    "source": "user explicitly confirmed manual inspection and directed upload despite missing machine reports",
+    "native_windows_150_percent": "user_manual_confirmation",
+    "original_display_scaling": "manual_confirmation_only_not_machine_verified",
+    "native150_json_verified": false,
+    "native100_restored_json_verified": false,
+    "native100_json_verified": true,
+    "final_exe_sha256_matches_package": true,
+    "display_script_syntax": "passed",
+    "resume_option": "-ResumeAfter100"
+  },
+  "not_run": [
+    "new Release/upload and redownload verification"
+  ],
+  "publication_authorized": true,
+  "final_package": "final-package.json",
+  "final_install_checks": {
+    "real_asset_staging": "passed",
+    "directory_replacement": "passed",
+    "start_failure_rollback": "passed"
+  },
+  "release_gate_passed": false,
+  "final_release_regression": {
+    "files": 32,
+    "passed": 1267,
+    "failed": 0,
+    "all_files_exit_zero": true,
+    "details": "final-tests.json"
+  },
+  "remaining_prepublication_blockers": [],
+  "publication_exception": {
+    "scope": "v1.0.3 only",
+    "authorized_by": "user explicit instruction after disclosure of missing machine reports",
+    "missing_machine_reports": ["final-native150.json", "final-native100-restored.json", "final-display-restoration.json"],
+    "acceptance": "manual confirmation accepted; machine report requirement waived for this release only",
+    "machine_display_gate_passed": false,
+    "publication_permitted_with_exception": true
+  }
+}

@@ -9,14 +9,14 @@ MatrixStudio 是面向嵌入式开发的 Windows 离线点阵工具，v1.0.0 为
 
 ## 下载与运行
 
-1. 从 [Releases](https://github.com/shi-de/MatrixStudio/releases/latest) 下载 `MatrixStudio-1.0.2-win64.zip`，使用同页外部 `SHA256SUMS.txt` 校验 ZIP 的 SHA-256。
+1. 从 [Releases](https://github.com/shi-de/MatrixStudio/releases/latest) 下载 `MatrixStudio-1.0.3-win64.zip`，使用同页外部 `SHA256SUMS.txt` 校验 ZIP 的 SHA-256。
 2. 完整解压，保留 `MatrixStudio.exe` 同目录的 `_internal`、说明和许可证文件。
 3. 双击 `MatrixStudio.exe`，新建文字或导入图片，放入 OLED 布局。
 4. 进入“字节 / 导出”，检查正式点阵并复制或导出数组。
 
-**更新注意：**当前版本为 v1.0.2。自动更新对临时网络/TLS中断、超时及 GitHub 短时服务错误会有限退避重试；若仍失败，关于页会显示失败阶段和错误原因，原安装不会被替换。v1.0.1 可检查更新；早期旧安装须手动下载完整包、校验并完整替换程序目录，详见[旧安装迁移说明](docs/legacy-migration.md)。
+**更新注意：**v1.0.3 修复关于窗口将旧缓存误标为最新正式版的问题：缓存明确标注成功查询时间及无法确认当前 Latest，低于当前安装版本时单独提示。自动更新对临时网络/TLS 中断、超时及 GitHub 短时服务错误仍有限重试，失败显示阶段和原因，原安装不会被替换。早期旧安装须手动下载完整包、校验并完整替换程序目录，详见[旧安装迁移说明](docs/legacy-migration.md)。
 
-更新检查和安装均使用官方 GitHub 发布资产，无需登录或 Token；更新下载后先校验 SHA-256，再安全解压到临时目录。只有准备成功、你确认并通过工程/草稿保存检查后，程序才安排退出替换；失败时原安装不变。
+启动时自动检查不等于自动安装。更新检查和安装均使用官方 GitHub，无需登录或 Token；点击“下载并更新”后先校验完整包 SHA-256，再安全解压到临时目录。只有准备成功、你确认并通过工程/草稿保存检查后，程序才安排退出，用新完整目录替换原路径，旧目录移至同级 rollback 目录保留；助手检测到替换或启动命令失败时尝试恢复旧安装。请备份用户工程，勿只覆盖 EXE。
 
 ## 主要功能
 
@@ -64,7 +64,7 @@ $env:QT_QPA_PLATFORM = 'offscreen'
 python -m pytest -q tests -k 'v3_ or test_about or test_updates'
 # 正式包构建会运行 Windows 原生冻结烟测；输出目录必须全新。
 $env:QT_QPA_PLATFORM = 'windows'
-powershell -ExecutionPolicy Bypass -File .\build-v3-preview.ps1 -Release -OutputSubdirectory matrixstudio-1_0_0-final
+powershell -ExecutionPolicy Bypass -File .\build-v3-preview.ps1 -Release -OutputSubdirectory matrixstudio-1_0_3-candidate
 ```
 
 正式包输出到 `dist/releases/<目录名>/MatrixStudio`。构建脚本保留预览构建兼容入口，正式发行使用 `-Release` 和 `MatrixStudio.spec`。

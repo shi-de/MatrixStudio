@@ -399,7 +399,8 @@ class AboutDialog(QDialog):
         self.v3_auto.setChecked(_v3_auto_enabled())
         self.v3_auto.toggled.connect(lambda checked: QSettings("MatrixStudio", "MatrixStudio").setValue(V3_AUTOMATIC_KEY, checked))
         outer.addWidget(self.v3_auto)
-        self.v3_install_hint = _label("更新会下载并校验完整包，保存工程后替换整个程序目录；原安装保留用于回滚。" if self._v3_install else "源码运行仅检查更新；请从官方发布页下载 Windows 完整包并校验 SHA-256，勿仅替换 EXE。")
+        self._v3_default_install_hint = ("更新会下载并校验完整包，保存工程后替换整个程序目录；原安装保留用于回滚。" if self._v3_install else "源码运行仅检查更新；请从官方发布页下载 Windows 完整包并校验 SHA-256，勿仅替换 EXE。")
+        self.v3_install_hint = _label(self._v3_default_install_hint)
         self.v3_install_hint.setObjectName("hint")
         outer.addWidget(self.v3_install_hint)
         actions = QHBoxLayout()
@@ -460,11 +461,22 @@ class AboutDialog(QDialog):
         if result.version:
             self._v3_result = result
             self.latest_label.setText("最新正式版  " + result.version)
+            if isinstance(result, v3_release.ReleaseState):
+                cached = not result.latest_confirmed
+                self.latest_label.setText(("上次成功查询（缓存）  " if cached else "最新正式版  ") + result.version)
+                self.v3_notes_tabs.setTabText(1, "上次查询说明（缓存）" if cached else "最新正式版说明")
             if getattr(self, "_v3_notes_markdown", None) != result.notes:
                 self.v3_notes.setMarkdown(result.notes)
                 self._v3_notes_markdown = result.notes
         if self._v3_job is None:
-            self.v3_status.setText(result.message)
+            message = result.message
+            if isinstance(result, v3_release.ReleaseState) and result.release and not result.latest_confirmed:
+                if result.status in {"current", "newer"}:
+                    message = "未发起新查询，保留上次成功结果。"
+                detail = ("当前版本高于缓存结果，暂时无法确认最新版本。" if result.below_current
+                          else "此为上次成功查询的缓存，暂时无法确认最新版本。")
+                message += " " + detail + " 缓存说明可离线查看。"
+            self.v3_status.setText(message)
         checking = result.status == "checking"
         downloading = self._v3_job is not None
         self.v3_check_button.setEnabled(not checking and not downloading)
@@ -475,7 +487,7 @@ class AboutDialog(QDialog):
         if isinstance(result, v3_release.ReleaseState):
             if result.last_success:
                 when = datetime.fromtimestamp(result.last_success).strftime("%Y-%m-%d %H:%M")
-                suffix = " · 保留上次成功结果" if result.status in {"offline", "timeout", "rate_limited", "service_error", "denied"} else ""
+                suffix = " · 保留上次成功结果（缓存）" if result.release and not result.latest_confirmed else ""
                 self.v3_success_time.setText("最近成功查询：" + when + suffix)
             else:
                 self.v3_success_time.setText("最近成功查询：尚未成功查询")
@@ -483,8 +495,13 @@ class AboutDialog(QDialog):
             if result.next_check > self._release_controller.service.clock() and result.status != "checking":
                 retry = datetime.fromtimestamp(result.next_check).strftime("%m-%d %H:%M")
                 self.v3_success_time.setText(self.v3_success_time.text() + " · 自动重查不早于 " + retry)
+            if result.api_retry_at > self._release_controller.service.clock():
+                retry = datetime.fromtimestamp(result.api_retry_at).strftime("%m-%d %H:%M")
+                self.v3_success_time.setText(self.v3_success_time.text() + " · API 重试不早于 " + retry)
             if result.release and not result.release.installable:
                 self.v3_install_hint.setText("此发布未提供匹配的完整包与 SHA256 文件，请查看官方发布页。")
+            else:
+                self.v3_install_hint.setText(self._v3_default_install_hint)
 
     def _v3_download(self):
         if self._v3_job or not self._v3_result or not self._v3_result.newer or not self._v3_install:

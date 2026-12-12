@@ -1,0 +1,15 @@
+{
+  "status": "rate_limited",
+  "message": "GitHub 公共匿名请求已限流；将在限制解除后重试。",
+  "release": null,
+  "last_success": 0,
+  "last_attempt": 1797062461.5838304,
+  "next_check": 1797065085.0,
+  "api_retry_at": 1797065085.0,
+  "failures": 1,
+  "etag": "",
+  "source": "",
+  "from_cache": false,
+  "current_version": "1.0.3",
+  "latest_confirmed": false
+}

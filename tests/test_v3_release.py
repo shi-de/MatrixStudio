@@ -142,7 +142,8 @@ def test_etag_304_refreshes_success_time_preserves_notes():
     clock.advance(release.MANUAL_INTERVAL)
     state = checker.check(manual=True)
     assert state.last_success == clock.now > first.last_success
-    assert state.release == first.release and state.from_cache and "304" in state.message
+    assert state.release == first.release and not state.from_cache and "304" in state.message
+    assert state.latest_confirmed
     assert fetch.requests[-1].get_header("If-none-match") == '"2"'
     assert state.failures == 0
 
@@ -470,3 +471,145 @@ def test_user_facing_docs_do_not_advertise_retired_releases():
     migration = (root / "docs/legacy-migration.md").read_text(encoding="utf-8")
     assert "v3.0.2" in migration and "手动" in migration and "SHA256" in migration
     assert "不可仅替换 EXE" in (root / "RELEASE_NOTES.md").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("tag", ["v1.0.1", "v1.0.2", "v1.0.3"])
+@pytest.mark.parametrize("limited", [False, True])
+def test_about_failure_marks_cached_result_and_refreshes(app, monkeypatch, tmp_path, tag, limited):
+    store, clock = Store(), Clock()
+    failures = ([error(403, {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": str(clock.now + 300)}),
+                 error(503, url=release.LATEST_URL)] if limited else [URLError("offline")])
+    fetch = Fetch(Response(payload(tag)), *failures, Response(payload("v1.0.4")))
+    checker = service(fetch, store, clock)
+    first = checker.check()
+    controller = release.ReleaseController(app, service=checker)
+    monkeypatch.setattr(release, "release_controller", lambda: controller)
+    monkeypatch.setattr(about, "QSettings", lambda *args: store)
+    monkeypatch.setattr(about.v3_update, "installed_directory", lambda: tmp_path)
+    dialog = about.AboutDialog(release_mode=True, check_on_open=False)
+    assert "最新正式版" in dialog.latest_label.text()
+    clock.advance(release.MANUAL_INTERVAL)
+    failed = checker.check(manual=True)
+    dialog._v3_checked(failed)
+    assert failed.status == ("rate_limited" if limited else "offline")
+    assert failed.from_cache and not failed.latest_confirmed
+    assert failed.release == first.release and failed.last_success == first.last_success
+    assert "缓存" in dialog.latest_label.text() and tag in dialog.latest_label.text()
+    assert "最新正式版" not in dialog.latest_label.text()
+    assert "缓存" in dialog.v3_notes_tabs.tabText(1)
+    assert "暂时无法确认最新版本" in dialog.v3_status.text()
+    assert "离线" in dialog.v3_status.text()
+    assert ("当前版本高于缓存结果" in dialog.v3_status.text()) == (tag == "v1.0.1")
+    assert "保留上次成功结果（缓存）" in dialog.v3_success_time.text()
+    assert about.datetime.fromtimestamp(first.last_success).strftime("%Y-%m-%d %H:%M") in dialog.v3_success_time.text()
+    assert "自动重查不早于" in dialog.v3_success_time.text()
+    assert ("API 重试不早于" in dialog.v3_success_time.text()) == limited
+    assert dialog.v3_update_button.isEnabled() == (tag == "v1.0.3")
+    assert "新功能" in dialog.v3_notes.toPlainText()
+    restored = service(Fetch(), store, clock)
+    assert restored.state.release == first.release and restored.state.last_success == first.last_success
+    clock.now = failed.next_check
+    refreshed = checker.check()
+    dialog._v3_checked(refreshed)
+    assert refreshed.latest_confirmed and not refreshed.from_cache and refreshed.failures == 0
+    assert refreshed.last_success == clock.now
+    assert dialog.latest_label.text() == "最新正式版  v1.0.4"
+    assert dialog.v3_notes_tabs.tabText(1) == "最新正式版说明"
+    assert "无法确认" not in dialog.v3_status.text() and "缓存" not in dialog.v3_success_time.text()
+    dialog.close()
+
+
+@pytest.mark.parametrize("source", ["api", "website"])
+def test_older_response_cannot_overwrite_newer_success(source):
+    store, clock = Store(), Clock()
+    answers = ([Response(payload("v1.0.1"))] if source == "api" else
+               [error(429, {"Retry-After": "120"}), *website("v1.0.1")])
+    checker = service(Fetch(Response(payload("v1.0.3"), headers={"ETag": '"good"'}), *answers), store, clock)
+    first = checker.check()
+    clock.advance(release.MANUAL_INTERVAL)
+    failed = checker.check(manual=True)
+    assert failed.version == "v1.0.3" and failed.release == first.release
+    assert failed.last_success == first.last_success and failed.etag == first.etag
+    assert not failed.latest_confirmed and failed.from_cache and failed.failures == 1
+    assert "返回版本低于上次成功结果" in failed.message
+    assert failed.status == ("service_error" if source == "api" else "rate_limited")
+    if source == "website":
+        assert failed.next_check == clock.now + 120
+    restored = service(Fetch(), store, clock)
+    assert restored.state.version == first.version and restored.state.last_success == first.last_success
+
+
+def test_website_refresh_is_confirmed_and_keeps_api_retry_visible(app, monkeypatch):
+    store, clock = Store(), Clock()
+    checker = service(Fetch(Response(payload("v1.0.1")),
+                            error(429, {"Retry-After": "120"}), *website("v1.0.2")), store, clock)
+    checker.check()
+    clock.advance(release.MANUAL_INTERVAL)
+    state = checker.check(manual=True)
+    assert state.latest_confirmed and state.source == "website" and state.etag == ""
+    assert state.version == "v1.0.2" and state.last_success == clock.now
+    assert state.api_retry_at == clock.now + 120
+    controller = release.ReleaseController(app, service=checker)
+    monkeypatch.setattr(release, "release_controller", lambda: controller)
+    monkeypatch.setattr(about, "QSettings", lambda *args: store)
+    monkeypatch.setattr(about.v3_update, "installed_directory", lambda: None)
+    dialog = about.AboutDialog(release_mode=True, check_on_open=False)
+    assert dialog.latest_label.text() == "最新正式版  v1.0.2"
+    assert "官方发布页" in dialog.v3_status.text()
+    assert "API 重试不早于" in dialog.v3_success_time.text()
+    assert "缓存" not in dialog.v3_notes_tabs.tabText(1)
+    dialog.close()
+
+
+def test_loaded_and_throttled_success_is_not_a_fresh_confirmation(app):
+    store, clock = Store(), Clock()
+    checker = service(Fetch(Response(payload())), store, clock)
+    assert checker.check().latest_confirmed
+    assert not checker.check().latest_confirmed
+    loaded = service(Fetch(), store, clock)
+    assert loaded.state.from_cache and not loaded.state.latest_confirmed
+    controller = release.ReleaseController(app, service=checker)
+    assert controller.check(manual=True) is None
+    assert controller.state.from_cache and not controller.state.latest_confirmed
+
+
+def test_unconditional_304_does_not_confirm_website_cache():
+    clock = Clock()
+    checker = service(Fetch(error(503), *website(), error(304)), clock=clock)
+    first = checker.check()
+    assert first.latest_confirmed and first.source == "website"
+    clock.advance(release.MANUAL_INTERVAL)
+    state = checker.check(manual=True)
+    assert not state.latest_confirmed and state.last_success == first.last_success
+    assert state.release == first.release and state.status == "service_error"
+
+
+@pytest.mark.parametrize("installed", [False, True])
+def test_about_throttled_current_and_missing_assets_recover(app, monkeypatch, tmp_path, installed):
+    store, clock = Store(), Clock()
+    checker = service(Fetch(Response(payload("v1.0.2")), Response(payload(assets=[])),
+                            Response(payload())), store, clock)
+    checker.check()
+    controller = release.ReleaseController(app, service=checker)
+    monkeypatch.setattr(release, "release_controller", lambda: controller)
+    monkeypatch.setattr(about, "QSettings", lambda *args: store)
+    monkeypatch.setattr(about.v3_update, "installed_directory", lambda: tmp_path if installed else None)
+    dialog = about.AboutDialog(release_mode=True, check_on_open=False)
+    assert "当前已是最新正式版本" in dialog.v3_status.text()
+    assert controller.check(manual=True) is None
+    assert "当前已是最新正式版本" not in dialog.v3_status.text()
+    assert "未发起新查询" in dialog.v3_status.text() and "缓存" in dialog.latest_label.text()
+    assert "当前已是最新正式版本" not in checker.check().message
+    clock.advance(release.MANUAL_INTERVAL)
+    missing = checker.check(manual=True)
+    dialog._v3_checked(missing)
+    assert "未提供匹配" in dialog.v3_install_hint.text()
+    assert not dialog.v3_update_button.isEnabled()
+    clock.advance(release.MANUAL_INTERVAL)
+    refreshed = checker.check(manual=True)
+    dialog._v3_checked(refreshed)
+    assert refreshed.latest_confirmed and refreshed.release.installable
+    assert "未提供匹配" not in dialog.v3_install_hint.text()
+    assert ("回滚" if installed else "源码运行") in dialog.v3_install_hint.text()
+    assert dialog.v3_update_button.isEnabled() == installed
+    dialog.close()

@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "helper_exit": 1,
+  "scenario": "rollback",
+  "production_swap_logic": true,
+  "smoke": {
+    "passed": true,
+    "version": "1.0.2",
+    "platform": "windows",
+    "device_pixel_ratio": 1.0
+  },
+  "launch_test_adapter": "launch real frozen EXE in isolated smoke mode and wait; rollback MessageBox suppressed",
+  "original_install_unchanged": true
+}
